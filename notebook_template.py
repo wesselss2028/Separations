@@ -95,20 +95,6 @@ __MODEL_CELL__
 
 @app.cell
 def _(mo):
-    # Anchor for the Code tab's "Back to top" links. Fragment links
-    # cannot target anything inside the tabs widget (the tab panels
-    # live in the shadow DOM of <marimo-tabs>, which fragment
-    # navigation cannot reach), so the target must be an element in
-    # the light DOM at the top of the page. Clicking a "Back to top"
-    # link scrolls the app back to this point, where the tab bar is
-    # visible again. The span is empty and renders nothing.
-    page_top = mo.Html('<span id="page-top"></span>')
-    page_top
-    return (page_top,)
-
-
-@app.cell
-def _(mo):
     intro_md = mo.md(
         """
         # Chlorine drying tower
@@ -1447,7 +1433,7 @@ def _(mo):
     # listings. Same target as the links at the end of each listing.
     back_to_top_md = mo.md(
         """
-        [Back to top ↑](#page-top)
+        [Back to top ↑](#tabs-top)
         """
     )
     return (back_to_top_md,)
@@ -1588,6 +1574,25 @@ def _(code_tab, geo_tab, mo, refs_tab, sim_tab, theory_tab):
         "References": refs_tab,
     })
     return (tabs,)
+
+
+@app.cell
+def _(mo):
+    # Anchor for the Code tab's "Back to top" links. Fragment links
+    # cannot target anything inside the tabs widget (the tab panels
+    # live in the shadow DOM of <marimo-tabs>, which fragment
+    # navigation cannot reach), so the target must be an element in
+    # the light DOM. This span sits immediately before the tabs
+    # widget, so clicking a "Back to top" link lands with the tab
+    # bar in view and the Simulator tab one click away. (An earlier
+    # version pointed at a span at the top of the page; in the
+    # exported page the tab bar sits far below that point — below
+    # the KPI row and the long run of visible code cells — so that
+    # target did not bring the tab bar into view.) The span is empty
+    # and renders nothing.
+    tabs_top = mo.Html('<span id="tabs-top"></span>')
+    tabs_top
+    return (tabs_top,)
 
 
 @app.cell

@@ -30,8 +30,9 @@ to load. The generator:
    closed). Plain jump links cannot target the sections either:
    the tab panels live in the shadow DOM of <marimo-tabs>, which
    fragment navigation cannot reach. Every section ends with a
-   "Back to top" link to the #page-top anchor in the template, and
-   so does the bottom of the Code tab;
+   "Back to top" link to the #tabs-top anchor — a span placed
+   immediately before the tabs widget — and so does the bottom of
+   the Code tab;
 5. substitutes the model cell for the __MODEL_CELL__ placeholder,
    the contents cell for the __CODE_JUMP__ placeholder, the jump
    display for the __CODE_JUMP_DISPLAY__ placeholder, and the
@@ -51,7 +52,7 @@ listing):
   * the contents dropdown entries are exactly the accordion
     section titles, in order, the jump display shows exactly the
     composed listing texts, and every listing ends with the
-    "Back to top" link to the #page-top anchor.
+    "Back to top" link to the #tabs-top anchor.
 
 Usage: .venv/bin/python build_notebook.py
 """
@@ -228,7 +229,7 @@ def extract_wiring_cell(template: str, marker: str) -> str:
     raise AssertionError(f"wiring marker {marker!r} not found in any cell")
 
 
-BACK_TO_TOP = "[Back to top ↑](#page-top)"
+BACK_TO_TOP = "[Back to top ↑](#tabs-top)"
 
 
 def build_jump_cell(annotations):
