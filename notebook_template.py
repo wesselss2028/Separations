@@ -20,7 +20,7 @@ Sections: Simulator, Geometry, Theory, Code, References.
 import marimo
 
 __generated_with = "0.26.0"
-app = marimo.App(width="medium")
+app = marimo.App(width="full")
 
 
 @app.cell
@@ -28,6 +28,38 @@ def _():
     import marimo as mo
     import plotly.graph_objects as go
     return go, mo
+
+
+@app.cell
+def _(mo):
+    # Dashboard styling, in the style of the reference site.
+    # Headings use the same sans-serif family as the reference;
+    # marimo renders prose headings in a serif face by default.
+    # Note: marimo renders its tabs inside the shadow DOM of a
+    # <marimo-tabs> element, so page CSS cannot restyle the tab
+    # list (the reference site's underlined active tab stays
+    # marimo's grey pill here). That is a marimo limitation, not
+    # a rule this cell can fix.
+    style = mo.Html(
+        """
+        <style>
+        .prose h1, .prose h2, .prose h3 {
+          font-family: ui-sans-serif, system-ui, -apple-system,
+            "Segoe UI", sans-serif !important;
+        }
+        @media (max-width: 640px) {
+          /* One KPI per row on phones: the outlet value does not
+             wrap, so two cards per row would run into each other. */
+          .kpi-card {
+            flex: 1 1 100% !important;
+            min-width: 0 !important;
+          }
+        }
+        </style>
+        """
+    )
+    style
+    return (style,)
 
 
 @app.cell
@@ -43,6 +75,11 @@ def _(mo):
         "temperature": "#BE185D",  # magenta: temperature
         "driving": "#6D28D9",    # purple: driving force
         "comparison": "#94A3B8",  # light grey: frozen comparison case
+        "accent": "#C2410C",     # muted red/orange: active tab underline
+        "ink": "#1E293B",        # dark slate: headings, KPI numbers
+        "muted": "#64748B",      # muted grey: captions, inactive tabs
+        "callout_bg": "#EFF6FF",  # pale blue: explanatory callout
+        "callout_edge": "#2563EB",  # blue: callout left edge
     }
     return (PALETTE,)
 
@@ -67,18 +104,19 @@ def _(mo):
         upward, countercurrent to recirculated concentrated sulfuric
         acid. The tower dries the gas; the acid loop is shown in full.
 
-        **How to use this page.** Move a control on the Simulator tab
-        and every profile, the outlet card and the stream table update.
-        The Geometry tab changes the column itself while the stream
-        stays fixed. Theory explains each idea in plain language. Code
-        explains the program. References lists every source.
+        **How to use this page.** Change a control in the sidebar on
+        the left and every profile, the outlet card and the stream
+        table update. The Geometry tab changes the column itself while
+        the stream stays fixed. Theory explains each idea in plain
+        language. Code explains the program. References lists every
+        source.
 
         **Defaults on opening.** The proposed course target is
         12.5 ppm by mass (49.2 ppm by mole) of water in the dried gas.
         The inlet is saturated with pure water at 15.00 deg C and
-        125 kPa. Use the **Reset to defaults** link on the Simulator tab
-        to return to the default case. A link to the current case can
-        be copied from the Simulator tab.
+        125 kPa. Use the **Reset to defaults** link at the bottom of
+        the sidebar to return to the default case. A link to the
+        current case can be copied from the sidebar.
         """
     )
     return (intro_md,)
@@ -100,33 +138,42 @@ def _(mo, qp):
             v = float(default)
         return min(max(v, lo), hi)
 
-    gas_pct = mo.ui.slider(
+    gas_pct = mo.ui.number(
         50, 150, step=5, value=int(_q("gas", 100, 50, 150)),
-        label="Dry gas rate (% of 5,000 kg h-1 dry chlorine)")
-    T_g_in_C = mo.ui.slider(
+        label="Dry gas rate (% of 5,000 kg h-1 dry chlorine)",
+        debounce=True, full_width=True)
+    T_g_in_C = mo.ui.number(
         10, 30, step=0.5, value=_q("Tgin", 15.0, 10, 30),
-        label="Inlet gas temperature (deg C)")
-    P_base_kPa = mo.ui.slider(
+        label="Inlet gas temperature (deg C)",
+        debounce=True, full_width=True)
+    P_base_kPa = mo.ui.number(
         110, 160, step=1, value=_q("Pbase", 125, 110, 160),
-        label="Base pressure (kPa abs)")
-    phi_in = mo.ui.slider(
+        label="Base pressure (kPa abs)",
+        debounce=True, full_width=True)
+    phi_in = mo.ui.number(
         0.5, 1.0, step=0.05, value=_q("phi", 1.0, 0.5, 1.0),
-        label="Inlet relative saturation (1.00 = saturated)")
-    w_F_pct = mo.ui.slider(
+        label="Inlet relative saturation (1.00 = saturated)",
+        debounce=True, full_width=True)
+    w_F_pct = mo.ui.number(
         90, 98.5, step=0.5, value=_q("wF", 98, 90, 98.5),
-        label="Fresh-acid strength (% by mass)")
-    R_LG = mo.ui.slider(
+        label="Fresh-acid strength (% by mass)",
+        debounce=True, full_width=True)
+    R_LG = mo.ui.number(
         2, 20, step=0.5, value=_q("RLG", 8, 2, 20),
-        label="Liquid-to-gas ratio R_LG (kg mixed acid per kg dry gas)")
-    f_purge_pct = mo.ui.slider(
+        label="Liquid-to-gas ratio R_LG (kg mixed acid per kg dry gas)",
+        debounce=True, full_width=True)
+    f_purge_pct = mo.ui.number(
         0.5, 20, step=0.5, value=_q("purge", 5, 0.5, 20),
-        label="Purge fraction (% of bottom acid withdrawn)")
-    T_M_C = mo.ui.slider(
+        label="Purge fraction (% of bottom acid withdrawn)",
+        debounce=True, full_width=True)
+    T_M_C = mo.ui.number(
         10, 35, step=0.5, value=_q("TM", 20, 10, 35),
-        label="Mixed-acid temperature (deg C)")
-    T_F_C = mo.ui.slider(
+        label="Mixed-acid temperature (deg C)",
+        debounce=True, full_width=True)
+    T_F_C = mo.ui.number(
         10, 30, step=0.5, value=_q("TF", 20, 10, 30),
-        label="Fresh-acid temperature (deg C)")
+        label="Fresh-acid temperature (deg C)",
+        debounce=True, full_width=True)
     preset = mo.ui.dropdown(
         options={
             "Default case": "default",
@@ -136,7 +183,7 @@ def _(mo, qp):
             "High gas rate, 150%": "highgas",
         },
         value="Default case",
-        label="Guided comparison (prediction exercise)")
+        label="Preset")
     show_expl = mo.ui.checkbox(
         label="Show the explanation for the guided comparison",
         value=False)
@@ -170,16 +217,21 @@ def _(
     show_expl,
     w_F_pct,
 ):
+    def _v(widget, default):
+        # A cleared number box has value None; fall back to the
+        # default instead of breaking the solve.
+        return widget.value if widget.value is not None else default
+
     inputs = CaseInputs(
-        G_dry_mass_kg_h=5000.0 * gas_pct.value / 100.0,
-        T_g_in_C=T_g_in_C.value,
-        P_base_kPa=P_base_kPa.value,
-        phi_in=phi_in.value,
-        w_F=w_F_pct.value / 100.0,
-        R_LG=R_LG.value,
-        f_purge=f_purge_pct.value / 100.0,
-        T_M_C=T_M_C.value,
-        T_F_C=T_F_C.value,
+        G_dry_mass_kg_h=5000.0 * _v(gas_pct, 100) / 100.0,
+        T_g_in_C=_v(T_g_in_C, 15.0),
+        P_base_kPa=_v(P_base_kPa, 125),
+        phi_in=_v(phi_in, 1.0),
+        w_F=_v(w_F_pct, 98) / 100.0,
+        R_LG=_v(R_LG, 8),
+        f_purge=_v(f_purge_pct, 5) / 100.0,
+        T_M_C=_v(T_M_C, 20),
+        T_F_C=_v(T_F_C, 20),
         n_steps=80,
     )
     preset_key = preset.value
@@ -524,9 +576,10 @@ def _(PALETTE, go, mo, moisture_plot, np, sim, sim_error, tower_plot):
             - Pressure: {_P:.2f} kPa abs
 
             Select a point on the moisture profile or on the tower
-            diagram to move this readout. The marker below shows the
-            same height on the tower (left) and on the moisture
-            profile (right).
+            diagram to move this readout. The blue line on the tower
+            strip beside this readout and the blue line on the small
+            moisture profile in the grid below mark the same selected
+            height.
             """
         )
         strip_fig = go.Figure()
@@ -759,59 +812,96 @@ def _(mo):
 
 @app.cell
 def _(
-    acid_fig,
-    boundary_table,
-    case_link_md,
-    comp_md,
-    gas_pct,
     T_F_C,
     T_M_C,
     T_g_in_C,
     P_base_kPa,
     R_LG,
+    case_link_md,
     f_purge_pct,
-    internal_table,
+    gas_pct,
     mo,
-    moisture_plot,
-    mini_fig,
-    outlet_md,
     phi_in,
     preset,
+    show_expl,
+    w_F_pct,
+):
+    # Sidebar, in the style of the reference site: the preset at the
+    # top, then the controls in labelled groups, then the case link
+    # at the bottom. The sidebar stays visible on every tab.
+    def _group(title):
+        return mo.Html(
+            '<p style="font-size:12px;font-weight:700;color:#64748B;'
+            'text-transform:uppercase;letter-spacing:0.04em;'
+            f'margin:14px 0 2px;">{title}</p>'
+        )
+
+    sidebar = mo.sidebar(
+        [
+            mo.md("### Controls"),
+            preset,
+            _group("Operating conditions"),
+            gas_pct,
+            T_g_in_C,
+            P_base_kPa,
+            phi_in,
+            _group("Acid loop"),
+            w_F_pct,
+            R_LG,
+            f_purge_pct,
+            T_M_C,
+            T_F_C,
+            show_expl,
+            case_link_md,
+        ],
+        footer=mo.md(
+            "Steady-state packed-bed model: one packed section, one "
+            "acid loop. Python runs in your browser."
+        ),
+        width="300px",
+    )
+    sidebar
+    return
+
+
+@app.cell
+def _(
+    acid_fig,
+    boundary_table,
+    comp_md,
+    internal_table,
+    mini_fig,
+    mo,
+    moisture_plot,
+    outlet_md,
     press_fig,
     question_md,
     readout_md,
     residual_md,
     show_df,
-    show_expl,
     show_tp,
     sim,
     strip_fig,
     temp_fig,
     tower_plot,
-    w_F_pct,
 ):
-    _controls = mo.vstack([
-        mo.md("### Controls"),
-        mo.hstack([
-            mo.vstack([gas_pct, T_g_in_C, P_base_kPa, phi_in, w_F_pct]),
-            mo.vstack([R_LG, f_purge_pct, T_M_C, T_F_C, preset]),
-        ]),
-        show_expl,
-        case_link_md,
-    ])
-    _figs = [moisture_plot, tower_plot]
-    _lower = []
-    if temp_fig is not None:
-        _lower.append(temp_fig)
-    if press_fig is not None:
-        _lower.append(press_fig)
+    # Controls live in the sidebar now, so this tab shows the result
+    # only. The four profile plots sit in a 2 x 2 grid; the linked
+    # tower and moisture figures stay side by side above it.
+    # Two separate placeholders: the same output object used twice
+    # renders only once, which would leave one grid cell blank.
+    _tp_off_temp = mo.md(
+        "Turn on **Show temperature and pressure profiles** above "
+        "to see this panel.")
+    _tp_off_press = mo.md(
+        "Turn on **Show temperature and pressure profiles** above "
+        "to see this panel.")
     if sim is None:
-        # No result: show the controls and the failure card only. A
-        # stale curve next to new inputs would be misleading.
+        # No result: show the failure card only. A stale curve next
+        # to new inputs would be misleading.
         sim_tab = mo.vstack([
             mo.md("## Simulator"),
             question_md,
-            _controls,
             outlet_md,
             comp_md,
         ])
@@ -819,11 +909,12 @@ def _(
         sim_tab = mo.vstack([
             mo.md("## Simulator"),
             question_md,
-            _controls,
             outlet_md,
             comp_md,
+            show_df,
+            show_tp,
             mo.md("### Tower and moisture profile"),
-            mo.hstack(_figs),
+            mo.hstack([moisture_plot, tower_plot], widths=[3, 1]),
             mo.md(
                 "Fig. 1 | Moisture falls from the saturated inlet at the "
                 "base to the dried outlet at the top. Teal solid circles: "
@@ -832,24 +923,29 @@ def _(
                 "comparison case. The tower diagram is on the right; "
                 "select a point on either figure to move the readout below."
             ),
-            readout_md,
-            mo.hstack([strip_fig, mini_fig]),
-            mo.md("### Acid-strength profile"),
-            acid_fig,
+            mo.hstack([readout_md, strip_fig], widths=[1.6, 1],
+                      align="start"),
+            mo.md("### Profiles"),
+            mo.hstack([
+                acid_fig,
+                temp_fig if temp_fig is not None else _tp_off_temp,
+            ], widths=[1, 1]),
+            mo.hstack([
+                press_fig if press_fig is not None else _tp_off_press,
+                mini_fig,
+            ], widths=[1, 1]),
             mo.md(
                 "Fig. 2 | Acid strength rises upward: the acid is weakest "
                 "at the base, where it has picked up the water, and "
                 "strongest at the top, where mixed acid enters. Amber "
                 "solid squares. The change across the bed is small "
                 "because the recirculation is large; the main strength "
-                "effect is mixed acid (97.18%) against fresh acid (98%)."
+                "effect is mixed acid (97.18%) against fresh acid (98%). "
+                "The other panels are the temperature and pressure "
+                "profiles (shown when the switch above is on) and the "
+                "small moisture profile, whose blue line marks the "
+                "selected height."
             ),
-            show_df,
-            show_tp,
-            mo.md("### Temperature and pressure profiles"),
-            mo.hstack(_lower) if _lower else mo.md(
-                "Turn on **Show temperature and pressure profiles** above "
-                "to see them here."),
             mo.md("### Stream table"),
             mo.md("**Boundary-crossing streams** (what enters and leaves "
                   "the tower and loop from outside):"),
@@ -857,6 +953,16 @@ def _(
             mo.md("**Internal streams** (acid circulating inside the loop):"),
             internal_table,
             residual_md,
+            mo.Html(
+                '<div style="background:#EFF6FF;border-left:4px solid '
+                '#2563EB;padding:12px 16px;border-radius:4px;'
+                'margin-top:8px;">'
+                "<strong>What to notice.</strong> The gas dries fastest "
+                "near the base, where the driving force is largest, and "
+                "slowest near the top, where the driving force is only a "
+                "few ppm by mole — so the last few ppm take most of the "
+                "bed.</div>"
+            ),
         ])
     return (sim_tab,)
 
@@ -864,12 +970,12 @@ def _(
 # ------------------------------------------------------------------- geometry
 @app.cell
 def _(mo):
-    geo_Z = mo.ui.slider(
+    geo_Z = mo.ui.number(
         0.4, 3.0, step=0.05, value=1.0,
-        label="Packed height Z (m)")
-    geo_D = mo.ui.slider(
+        label="Packed height Z (m)", debounce=True, full_width=True)
+    geo_D = mo.ui.number(
         0.4, 1.2, step=0.05, value=0.8,
-        label="Column diameter D (m)")
+        label="Column diameter D (m)", debounce=True, full_width=True)
     geo_packing = mo.ui.dropdown(
         options={
             "25 mm ceramic Raschig rings (default)": "raschig_25_ceramic",
@@ -885,7 +991,8 @@ def _(CaseInputs, ModelError, geo_D, geo_Z, geo_packing, solve_case):
     # The default stream is held fixed on this page, so the geometry
     # effect is isolated. Only Z, D and the packing change.
     geo_inputs = CaseInputs(
-        Z_m=geo_Z.value, D_m=geo_D.value,
+        Z_m=geo_Z.value if geo_Z.value is not None else 1.0,
+        D_m=geo_D.value if geo_D.value is not None else 0.8,
         packing=geo_packing.value, n_steps=80)
     try:
         geo = solve_case(geo_inputs)
@@ -969,7 +1076,7 @@ def _(PALETTE, PACKINGS, geo, geo_default, geo_error, geo_inputs, go, mo):
 
 
 @app.cell
-def _(geo_fig, geo_md, mo):
+def _(geo_D, geo_Z, geo_fig, geo_md, geo_packing, mo):
     _geo_fig = geo_fig if geo_fig is not None else mo.md(
         "No figure: the geometry case did not solve.")
     geo_tab = mo.vstack([
@@ -985,6 +1092,9 @@ def _(geo_fig, geo_md, mo):
             links here.
             """
         ),
+        mo.md("### Column"),
+        mo.hstack([geo_Z, geo_D]),
+        geo_packing,
         geo_md,
         _geo_fig,
         mo.md(
@@ -1385,6 +1495,52 @@ def _(mo):
 def _(mo, refs_md):
     refs_tab = mo.vstack([refs_md])
     return (refs_tab,)
+
+
+@app.cell
+def _(mo, sim, sim_error):
+    # KPI row, in the style of the reference site: four large live
+    # numbers above the tabs. It stays visible on every tab, like the
+    # sidebar.
+    if sim is None:
+        _kpi = [
+            ("—", "Outlet moisture"),
+            ("—", "Transfer units N_OG"),
+            ("—", "Maximum flooding fraction"),
+            ("—", "Pressure drop"),
+        ]
+        _kpi_note = "The case did not solve; no KPI values are shown."
+    else:
+        _pass = "passes" if sim.target_pass else "does not pass"
+        _kpi = [
+            (f"{sim.ppm_mol_out:.0f} ppm by mole",
+             f"Outlet moisture — {sim.ppm_mass_out:.1f} ppm by mass; "
+             f"{_pass} the 12.5 ppm by mass target"),
+            (f"{sim.N_OG:.3f}",
+             "Overall gas-phase transfer units N_OG"),
+            (f"{sim.f_flood_max:.3f}",
+             "Maximum flooding fraction, "
+             f"at z = {sim.f_flood_z_m:.2f} m"),
+            (f"{sim.delta_P_Pa:.0f} Pa", "Pressure drop across the bed"),
+        ]
+        _kpi_note = ""
+    _cards = "".join(
+        '<div class="kpi-card" style="flex:1 1 160px;min-width:140px;">'
+        f'<div style="font-size:26px;font-weight:700;color:#1E293B;'
+        f'line-height:1.15;white-space:nowrap;">{value}</div>'
+        f'<div style="font-size:12px;color:#64748B;">{caption}</div>'
+        "</div>"
+        for value, caption in _kpi
+    )
+    kpi_html = mo.Html(
+        '<div style="display:flex;flex-wrap:wrap;gap:16px 24px;'
+        'padding:4px 0 14px;border-bottom:1px solid #E2E8F0;">'
+        f"{_cards}</div>"
+        + (f'<p style="font-size:12px;color:#64748B;">{_kpi_note}</p>'
+           if _kpi_note else "")
+    )
+    kpi_html
+    return (kpi_html,)
 
 
 # ----------------------------------------------------------------------- tabs
