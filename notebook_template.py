@@ -1427,9 +1427,13 @@ def _(CaseInputs, mo, solve_case):
     return (code_md,)
 
 
+# -------------------------------------------- code listings (generated)
+__CODE_LISTINGS__
+
+
 @app.cell
-def _(code_md, mo):
-    code_tab = mo.vstack([code_md])
+def _(code_listings, code_md, mo):
+    code_tab = mo.vstack([code_md, code_listings])
     return (code_tab,)
 
 
