@@ -95,6 +95,20 @@ __MODEL_CELL__
 
 @app.cell
 def _(mo):
+    # Anchor for the Code tab's "Back to top" links. Fragment links
+    # cannot target anything inside the tabs widget (the tab panels
+    # live in the shadow DOM of <marimo-tabs>, which fragment
+    # navigation cannot reach), so the target must be an element in
+    # the light DOM at the top of the page. Clicking a "Back to top"
+    # link scrolls the app back to this point, where the tab bar is
+    # visible again. The span is empty and renders nothing.
+    page_top = mo.Html('<span id="page-top"></span>')
+    page_top
+    return (page_top,)
+
+
+@app.cell
+def _(mo):
     intro_md = mo.md(
         """
         # Chlorine drying tower
@@ -1427,13 +1441,29 @@ def _(CaseInputs, mo, solve_case):
     return (code_md,)
 
 
+@app.cell
+def _(mo):
+    # Link shown at the very bottom of the Code tab, below the
+    # listings. Same target as the links at the end of each listing.
+    back_to_top_md = mo.md(
+        """
+        [Back to top ↑](#page-top)
+        """
+    )
+    return (back_to_top_md,)
+
+
 # -------------------------------------------- code listings (generated)
+__CODE_JUMP__
+__CODE_JUMP_DISPLAY__
 __CODE_LISTINGS__
 
 
 @app.cell
-def _(code_listings, code_md, mo):
-    code_tab = mo.vstack([code_md, code_listings])
+def _(back_to_top_md, code_jump_box, code_jump_display, code_listings,
+      code_md, mo):
+    code_tab = mo.vstack([code_md, code_jump_box, code_jump_display,
+                          code_listings, back_to_top_md])
     return (code_tab,)
 
 
