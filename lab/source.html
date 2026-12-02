@@ -132,6 +132,16 @@ PACKINGS = {
     },
 }
 
+# TECHIM PPRS-GS-001 rev. 7, plastic Pall ring specification.
+# Reuse the existing polypropylene wetting assumption for these teaching cases.
+for size_mm, area, void, factor in [(38, 145, 0.94, 107), (50, 105, 0.95, 79)]:
+    PACKINGS[f&quot;pall_{size_mm}_pp&quot;] = {
+        &quot;label&quot;: f&quot;{size_mm} mm polypropylene Pall rings&quot;,
+        &quot;a_p&quot;: area, &quot;d_p&quot;: size_mm / 1000, &quot;eps&quot;: void, &quot;Fp&quot;: factor,
+        &quot;sigma_c&quot;: PACKINGS[&quot;pall_25_pp&quot;][&quot;sigma_c&quot;],
+        &quot;status&quot;: &quot;TECHIM geometry; assumed polypropylene wetting&quot;,
+    }
+
 
 @dataclass
 class CaseInputs:
