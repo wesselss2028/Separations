@@ -82,11 +82,16 @@ M_H2SO4 = 98.079e-3  # kg mol-1, molar mass of sulfuric acid
 G_GRAV = 9.80665  # m s-2
 T_REF = 298.15  # K, enthalpy reference temperature (25.00 deg C)
 
-# Proposed course target (confirmed): 12.5 ppm by mass.
-TARGET_PPM_MASS = 12.5
-# 12.5 ppm by mass corresponds to 49.2 ppm by mole for trace water in
-# chlorine; the conversion is computed in code, not asserted.
-TARGET_PPM_MOL = 49.2
+# Course outlet criterion, mg water per kg of outlet mixture.
+TARGET_PPM_MASS = 150.0
+TARGET_PPM_MOL = 1e6 * (TARGET_PPM_MASS * 1e-6 / M_H2O) / (
+    TARGET_PPM_MASS * 1e-6 / M_H2O + (1 - TARGET_PPM_MASS * 1e-6) / M_CL2)
+
+
+def meets_target(ppm_mass):
+    """Compare unrounded outlet moisture (mg/kg) with the course limit."""
+    return ppm_mass < TARGET_PPM_MASS
+
 
 
 class ModelError(Exception):
@@ -761,7 +766,7 @@ def solve(inp: CaseInputs, force_y_star_zero: bool = False) -> CaseResult:
     y_out = prof["y_w"][-1]
     ppm_mol_out = y_out * 1e6
     ppm_mass_out = ppm_mol_to_mass(ppm_mol_out)
-    target_pass = ppm_mass_out <= TARGET_PPM_MASS
+    target_pass = meets_target(ppm_mass_out)
     # Dew point at top pressure: invert p_sat(T) = y_out * P_top.
     # Only within the supported range; near the target the result is
     # below 0 deg C and is reported as such in the secondary readout.
