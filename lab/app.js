@@ -38,17 +38,72 @@ const defaults={Process:{T_g_in_C:15,R_LG:8},Geometry:{Z_m:1,D_m:0.8,packing:'ra
 let mode='Process',params=structuredClone(defaults),point=25,frozen=null;
 const labels={T_g_in_C:'Inlet gas temperature (°C)',R_LG:'Liquid / dry gas (kg/kg)',Z_m:'Packed height (m)',D_m:'Tower diameter (m)',packing:'Packing material'};
 const packing={raschig_25_ceramic:'25 mm ceramic Raschig rings',pall_25_pp:'25 mm polypropylene Pall rings',pall_38_pp:'38 mm polypropylene Pall rings',pall_50_pp:'50 mm polypropylene Pall rings'};
-function current(){return DATA.cases.find(([m,p])=>m===mode&&Object.entries(params[mode]).every(([k,v])=>p[k]===v))[2]}
+function current(){if(mode==="Process" && inletResult)return inletResult;return DATA.cases.find(([m,p])=>m===mode&&Object.entries(params[mode]).every(([k,v])=>p[k]===v))[2]}
 const chartDefs=[['Gas moisture','y_w',1e6,'ppm mol'],['Moisture driving force','driving_force_ppm',1,'ppm mol'],['Acid strength','w_acid',100,'% mass'],['Temperature','T_C',1,'°C']];
 function chart(r,[name,key,factor,unit]){
 let lines=[[r[key],colors[key==='w_acid'?'Acid':'Water']]],z=r.z_m;if(key==='y_w')lines.push([r.y_star,colors.Acid]);if(frozen)lines.push([frozen[key],'#b6b8ac',true]);
 let vals=lines.flatMap(l=>l[0]),lo=Math.min(...vals),hi=Math.max(...vals),xmax=Math.max(z.at(-1),frozen?.z_m.at(-1)||0);
 const x=v=>48+230*v/xmax,y=v=>89-70*(v-lo)/(hi-lo||1);
 return '<article class="chart"><h3>'+name+'</h3><span class="pill">'+(r[key][point]*factor).toLocaleString(undefined,{maximumFractionDigits:3})+' '+unit+'</span><svg viewBox="0 0 300 118" data-chart aria-label="'+name+' by packed height"><path d="M48 16V90H280" fill="none" stroke="#739180"/>'+lines.map(([a,c,f])=>'<polyline points="'+a.map((v,i)=>x((f?frozen.z_m:z)[i])+','+y(v)).join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2" '+(f?'stroke-dasharray="4 3"':'')+'/>').join('')+'<path d="M'+x(z[point])+' 14V91" stroke="#dde5cc" stroke-dasharray="2 3"/><circle cx="'+x(z[point])+'" cy="'+y(r[key][point])+'" r="4" fill="#fff"/><text x="2" y="20">'+(hi*factor).toPrecision(2)+'</text><text x="2" y="90">'+(lo*factor).toPrecision(2)+'</text><text x="48" y="112">0</text><text x="110" y="112">Height (m)</text><text x="255" y="112">'+xmax+'</text></svg></article>'}
+const inletFields = {
+  wet: ['Wet chlorine feed (kg/h, including water)', 1000, 12000],
+  humidity: ['Inlet moisture (% of saturation)', 1, 100],
+  temperature: ['Wet chlorine inlet temperature (°C)', 10, 30],
+  pressure: ['Wet chlorine inlet pressure (kPa absolute)', 110, 160],
+  strength: ['Fresh acid strength (wt% H₂SO₄)', 85, 98.5],
+  fresh: ['Fresh acid solution feed (kg/h)', 100, 10000],
+  recycle: ['Recycle acid solution flow (kg/h)', 5000, 80000]
+};
+let inletValues=null, inletResult=null, inletWorker=null, generation=0;
+function clearInlets(){
+  generation++; inletValues=null; inletResult=null;
+}
+function inletControls(r){
+  const f=r.flows || reference.flows;
+  const initial=inletValues || {wet:f.dry+f.waterIn,humidity:100,
+    temperature:params.Process.T_g_in_C,pressure:125,strength:98,fresh:f.fresh,recycle:f.recycle};
+  return '<details id="inlets" '+(inletValues?'open':'')+'><summary>Wet chlorine & acid inlets</summary><form id="inlet-form">'+
+    Object.entries(inletFields).map(([k,[name,min,max]])=>
+      '<label>'+name+'<input name="'+k+'" type="number" min="'+min+'" max="'+max+'" step="any" required value="'+Number(initial[k].toFixed(4))+'"></label>').join('')+
+    '<p>100% moisture means saturated at the selected inlet temperature and pressure. Fresh and recycle acid mix at the tower inlet.</p><button>Calculate inlet case</button></form></details>';
+}
+function calculateInlets(values){
+  const request=++generation;
+  inletValues=values;
+  inletResult={error:'Calculating inlet case',message:'Loading or running the Python model…'};
+  simulator();
+  if (!inletWorker) inletWorker=new Worker('lab/inlet-worker.js');
+  const worker=inletWorker;
+  // Each response belongs to the oldest unresolved request on this worker.
+  worker.pending ||= [];
+  worker.pending.push(request);
+  worker.onmessage=({data})=>{
+    if(worker.pending.shift()!==generation)return;
+    inletResult=data.result || {error:'Inlet case unavailable',message:data.error};
+    if(mode==='Process' && $('results'))simulator();
+  };
+  worker.onerror=()=>{
+    worker.terminate(); inletWorker=null;
+    if(!inletValues)return;
+    inletResult={error:'Inlet model unavailable',message:'Check your connection and calculate again.'};
+    if(mode==='Process' && $('results'))simulator();
+  };
+}
+function selectedPreset(){
+  if(mode==='Process' && inletValues)return 'custom';
+  const p=params[mode],base=defaults[mode];
+  const changed={...base,...(mode==='Process'?{T_g_in_C:25}:{Z_m:.45})};
+  const equals=other=>Object.keys(base).every(k=>p[k]===other[k]);
+  return equals(base)?'base':equals(changed)?'change':'custom';
+}
+
 function simulator(){
 const r=current(),g=DATA.grid[mode];
-main.innerHTML=title('Tower simulator','Where is the moisture driving force largest? Select a height on the tower and compare the four profiles.')+'<div class="row section">'+['Process','Geometry'].map(m=>'<button data-mode="'+m+'" aria-pressed="'+(m===mode)+'">'+m+'</button>').join('')+'</div><div class="lab section"><aside class="panel"><h2>'+mode+'</h2><p>'+(mode==='Geometry'?'Inlet streams stay fixed at the reference values.':'Geometry stays fixed at the reference dimensions.')+'</p><label>Prediction preset<select id="preset"><option value="">Choose an experiment</option><option value="base">Reference case</option><option value="change">'+(mode==='Geometry'?'Shorten the bed':'Warm the inlet')+'</option></select></label><p id="prediction">'+(mode==='Geometry'?'How does a shorter bed change the outlet?':'How does warmer saturated gas change the water load?')+'</p>'+Object.entries(g).map(([k,values])=>'<label>'+labels[k]+' <strong>'+esc(packing[params[mode][k]]??params[mode][k])+'</strong>'+(k==='packing'?'<select data-k="'+k+'">'+values.map(v=>'<option '+(v===params[mode][k]?'selected':'')+' value="'+v+'">'+packing[v]+'</option>').join('')+'<option disabled>Borosilicate glass · data pending</option></select>':'<input type="range" data-k="'+k+'" min="0" max="'+(values.length-1)+'" value="'+values.indexOf(params[mode][k])+'">')+'</label>').join('')+'<div class="row"><button id="freeze">'+(frozen?'Clear comparison':'Freeze comparison')+'</button><button id="reset">Reset to defaults</button><button id="share">Copy case link</button></div><p class="section">'+link('export/chlorine-drying-tower.html','Full live model')+'</p><small>Guided settings use precomputed Python solutions. The full model solves custom inputs.</small></aside><section id="results"></section></div>';
-main.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;simulator()});main.querySelectorAll('[data-k]').forEach(el=>el.oninput=()=>{let k=el.dataset.k;params[mode][k]=k==='packing'?el.value:g[k][+el.value];simulator();main.querySelector('[data-k="'+k+'"]').focus()});$('preset').onchange=e=>{if(!e.target.value)return;params[mode]={...defaults[mode]};if(e.target.value==='change')Object.assign(params[mode],mode==='Geometry'?{Z_m:.45}:{T_g_in_C:25});simulator()};$('freeze').onclick=()=>{frozen=frozen?null:r;simulator()};$('reset').onclick=()=>{params=structuredClone(defaults);point=25;frozen=null;history.replaceState(null,'','#simulator');simulator()};$('share').onclick=async()=>{const u=new URL(location.href);u.hash='simulator?'+new URLSearchParams({mode,...params[mode],point});history.replaceState(null,'',u);try{await navigator.clipboard.writeText(u.href);$('share').textContent='Copied'}catch{$('share').textContent='Case link in address bar'}};results()}
+main.innerHTML=title('Tower simulator','Where is the moisture driving force largest? Select a height on the tower and compare the four profiles.')+'<div class="row section">'+['Process','Geometry'].map(m=>'<button data-mode="'+m+'" aria-pressed="'+(m===mode)+'">'+m+'</button>').join('')+'</div><div class="lab section"><aside class="panel"><h2>'+mode+'</h2><p>'+(mode==='Geometry'?'Inlet streams stay fixed at the reference values.':'Geometry stays fixed at the reference dimensions.')+'</p><label>Prediction preset<select id="preset"><option value="custom" disabled>Custom case</option><option value="base">Reference case</option><option value="change">'+(mode==='Geometry'?'Shorten the bed':'Warm the inlet')+'</option></select></label><p id="prediction">'+(mode==='Geometry'?'How does a shorter bed change the outlet?':'How does warmer saturated gas change the water load?')+'</p>'+(mode==='Process'&&inletValues?[]:Object.entries(g)).map(([k,values])=>'<label>'+labels[k]+' <strong>'+esc(packing[params[mode][k]]??params[mode][k])+'</strong>'+(k==='packing'?'<select data-k="'+k+'">'+values.map(v=>'<option '+(v===params[mode][k]?'selected':'')+' value="'+v+'">'+packing[v]+'</option>').join('')+'<option disabled>Borosilicate glass · data pending</option></select>':'<input type="range" data-k="'+k+'" min="0" max="'+(values.length-1)+'" value="'+values.indexOf(params[mode][k])+'">')+'</label>').join('')+(mode==='Process'?inletControls(r):'')+'<div class="row"><button id="freeze">'+(frozen?'Clear comparison':'Freeze comparison')+'</button><button id="reset">Reset to defaults</button><button id="share">Copy case link</button></div><p class="section">'+link('export/chlorine-drying-tower.html','Full live model')+'</p><small>Guided settings use precomputed Python solutions. The full model solves custom inputs.</small></aside><section id="results"></section></div>';
+$('preset').value=selectedPreset();
+if($('inlet-form'))$('inlet-form').onsubmit=e=>{e.preventDefault();calculateInlets(Object.fromEntries([...new FormData(e.target)].map(([k,v])=>[k,Number(v)])))};
+$('freeze').disabled=!!r.error;
+main.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;simulator()});main.querySelectorAll('[data-k]').forEach(el=>el.oninput=()=>{let k=el.dataset.k;if(mode==="Process")clearInlets();params[mode][k]=k==='packing'?el.value:g[k][+el.value];simulator();main.querySelector('[data-k="'+k+'"]').focus()});$('preset').onchange=e=>{if(!e.target.value)return;if(mode==="Process")clearInlets();params[mode]={...defaults[mode]};if(e.target.value==='change')Object.assign(params[mode],mode==='Geometry'?{Z_m:.45}:{T_g_in_C:25});simulator()};$('freeze').onclick=()=>{frozen=frozen?null:r;simulator()};$('reset').onclick=()=>{clearInlets();params=structuredClone(defaults);point=25;frozen=null;history.replaceState(null,'','#simulator');simulator()};$('share').onclick=async()=>{const u=new URL(location.href);u.hash='simulator?'+new URLSearchParams({mode,...params[mode],...(mode==="Process"?inletValues:{}),point});history.replaceState(null,'',u);try{await navigator.clipboard.writeText(u.href);$('share').textContent='Copied'}catch{$('share').textContent='Case link in address bar'}};results()}
 function results(){const r=current(),out=$('results');if(r.error){out.textContent=r.error+' · '+r.message;return}
 out.innerHTML='<div class="kpis">'+[['Outlet moisture',r.ppm_mass_out,'mg/kg'],['Water absorbed',r.W_trans_kg_h,'kg/h'],['Pressure drop',r.delta_P_Pa,'Pa'],['Cooler duty',r.Q_cool_W/1000,'kW']].map(([n,v,u])=>'<article><small>'+n+'</small><strong>'+v.toFixed(2)+'</strong>'+u+'</article>').join('')+'</div><p>'+ (r.target_pass?'Meets':'Misses')+' the outlet target of &lt;150 mg/kg. Illustrative transfer-rate prediction.</p><div class="panel row"><svg id="pick" style="width:52px;cursor:crosshair" viewBox="0 0 42 80" aria-label="Select packed height"><rect x="8" y="3" width="25" height="74" rx="9" fill="#365640" stroke="#a8dd80"/><path d="M3 '+(77-74*point/50)+'h35" stroke="#82c9ff" stroke-width="4"/></svg><label>Selected packed height · '+r.z_m[point].toFixed(2)+' m<input id="height" type="range" min="0" max="50" value="'+point+'"></label><small>Gas rises from 0 m. Acid enters at the top.</small></div><div class="grid section">'+chartDefs.map(d=>chart(r,d)).join('')+'</div><small>Gas moisture shows actual (blue) and equilibrium (coral). Frozen curves are dashed.</small>';
 $('height').oninput=e=>{point=+e.target.value;results();$('height').focus()};$('pick').onclick=e=>{const b=e.currentTarget.getBoundingClientRect();point=Math.max(0,Math.min(50,Math.round(50*(77-80*(e.clientY-b.top)/b.height)/74)));results()};out.insertAdjacentHTML('beforeend','<section class="panel drawing section"><h3>Current stream flows</h3>'+diagram('Water',1,r)+streamDetails(r.flows)+'</section>');out.querySelectorAll('[data-chart]').forEach(el=>el.onclick=e=>{const b=el.getBoundingClientRect(),ratio=((e.clientX-b.left)*300/b.width-48)/230;point=Math.min(50,Math.max(0,Math.round(50*ratio*Math.max(r.z_m.at(-1),frozen?.z_m.at(-1)||0)/r.z_m.at(-1))));results()})}
@@ -72,7 +127,7 @@ function render(){
 let [page,qs]=(location.hash.slice(1)||'overview').split('?');if(!pages[page])page='overview';
 document.querySelector('nav').innerHTML=Object.entries(pages).map(([k,v])=>'<a href="#'+k+'" '+(page===k?'aria-current="page"':'')+'>'+v+'</a>').join('');
 if(page==='overview')overview();
-if(page==='simulator'){if(qs){const q=new URLSearchParams(qs);mode=q.get('mode')==='Geometry'?'Geometry':'Process';for(const [k,v] of Object.entries(DATA.grid[mode]))params[mode][k]=v.find(x=>String(x)===q.get(k))??defaults[mode][k];point=Math.max(0,Math.min(50,parseInt(q.get('point'))||0))}simulator()}
+if(page==='simulator'){if(qs){const q=new URLSearchParams(qs);mode=q.get('mode')==='Geometry'?'Geometry':'Process';for(const [k,v] of Object.entries(DATA.grid[mode]))params[mode][k]=v.find(x=>String(x)===q.get(k))??defaults[mode][k];point=Math.max(0,Math.min(50,parseInt(q.get('point'))||0));if(mode==='Process'){clearInlets();const v=Object.fromEntries(Object.keys(inletFields).map(k=>[k,Number(q.get(k))]));if(Object.entries(v).every(([k,x])=>q.has(k)&&x>=inletFields[k][1]&&x<=inletFields[k][2])){calculateInlets(v);return}}}simulator()}
 if(page==='industry')main.innerHTML=title('Industry context','From wet cell gas to a dried product stream.')+cards([['Why chlorine is dried','Wet chlorine from chlor-alkali production is cooled before drying. Moisture control matters to downstream equipment and materials selection.'],['Where chlorine goes','Chlorine is used to make sodium hypochlorite bleach and chemical intermediates, including precursors to PVC.'],['Why circulate acid?','A recirculating liquid wets the packing. Fresh acid and a purge maintain the steady-state acid and water inventories.'],['Spent acid treatment','In this course flowsheet, the purge goes to neutralization, then the neutralized wastewater goes to treatment. The treatment stage lies outside the modeled tower and recycle balances.']])+'<div class="drawing panel section">'+diagram('Acid',2)+'</div>';
 if(page==='theory')main.innerHTML=title('Theory','Read the physical meaning first, then use the simulator to test a prediction.')+cards(lesson);
 if(page==='workflow')main.innerHTML=title('AI workflow','Decision history reconstructed from the supplied review recap and the repository. Entries distinguish recommendations, course decisions and implementation evidence.')+link('lab/ai-workflow.pptx','AI process & tools · PowerPoint')+'<div class="grid section">'+log.map(([a,b,c])=>'<article><span class="pill">'+b+'</span><h3>'+a+'</h3><p>'+c+'</p></article>').join('')+'</div>';
