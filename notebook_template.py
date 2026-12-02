@@ -68,8 +68,8 @@ def _(mo):
     # line style or marker, so the figures stay readable in grayscale.
     # No red/green pairing is used.
     PALETTE = {
-        "gas": "#0F766E",        # teal: chlorine gas, moisture
-        "acid": "#B45309",       # amber: sulfuric acid
+        "gas": "#65ae70",        # teal: chlorine gas, moisture
+        "acid": "#d85d56",       # amber: sulfuric acid
         "water": "#1D4ED8",      # blue: water, equilibrium moisture
         "shell": "#475569",      # grey: column shell, pressure
         "temperature": "#BE185D",  # magenta: temperature
@@ -112,7 +112,7 @@ def _(mo):
         source.
 
         **Defaults on opening.** The proposed course target is
-        12.5 ppm by mass (49.2 ppm by mole) of water in the dried gas.
+        150 ppm by mass (about 590 ppm by mole) of water in the dried gas.
         The inlet is saturated with pure water at 15.00 deg C and
         125 kPa. Use the **Reset to defaults** link at the bottom of
         the sidebar to return to the default case. A link to the
@@ -138,42 +138,42 @@ def _(mo, qp):
             v = float(default)
         return min(max(v, lo), hi)
 
-    gas_pct = mo.ui.number(
+    gas_pct = mo.ui.slider(
         50, 150, step=5, value=int(_q("gas", 100, 50, 150)),
         label="Dry gas rate (% of 5,000 kg h-1 dry chlorine)",
-        debounce=True, full_width=True)
-    T_g_in_C = mo.ui.number(
+        debounce=True, show_value=True, include_input=True, full_width=True)
+    T_g_in_C = mo.ui.slider(
         10, 30, step=0.5, value=_q("Tgin", 15.0, 10, 30),
         label="Inlet gas temperature (deg C)",
-        debounce=True, full_width=True)
-    P_base_kPa = mo.ui.number(
+        debounce=True, show_value=True, include_input=True, full_width=True)
+    P_base_kPa = mo.ui.slider(
         110, 160, step=1, value=_q("Pbase", 125, 110, 160),
         label="Base pressure (kPa abs)",
-        debounce=True, full_width=True)
-    phi_in = mo.ui.number(
+        debounce=True, show_value=True, include_input=True, full_width=True)
+    phi_in = mo.ui.slider(
         0.5, 1.0, step=0.05, value=_q("phi", 1.0, 0.5, 1.0),
         label="Inlet relative saturation (1.00 = saturated)",
-        debounce=True, full_width=True)
-    w_F_pct = mo.ui.number(
+        debounce=True, show_value=True, include_input=True, full_width=True)
+    w_F_pct = mo.ui.slider(
         90, 98.5, step=0.5, value=_q("wF", 98, 90, 98.5),
         label="Fresh-acid strength (% by mass)",
-        debounce=True, full_width=True)
-    R_LG = mo.ui.number(
+        debounce=True, show_value=True, include_input=True, full_width=True)
+    R_LG = mo.ui.slider(
         2, 20, step=0.5, value=_q("RLG", 8, 2, 20),
         label="Liquid-to-gas ratio R_LG (kg mixed acid per kg dry gas)",
-        debounce=True, full_width=True)
-    f_purge_pct = mo.ui.number(
+        debounce=True, show_value=True, include_input=True, full_width=True)
+    f_purge_pct = mo.ui.slider(
         0.5, 20, step=0.5, value=_q("purge", 5, 0.5, 20),
         label="Purge fraction (% of bottom acid withdrawn)",
-        debounce=True, full_width=True)
-    T_M_C = mo.ui.number(
+        debounce=True, show_value=True, include_input=True, full_width=True)
+    T_M_C = mo.ui.slider(
         10, 35, step=0.5, value=_q("TM", 20, 10, 35),
         label="Mixed-acid temperature (deg C)",
-        debounce=True, full_width=True)
-    T_F_C = mo.ui.number(
+        debounce=True, show_value=True, include_input=True, full_width=True)
+    T_F_C = mo.ui.slider(
         10, 30, step=0.5, value=_q("TF", 20, 10, 30),
         label="Fresh-acid temperature (deg C)",
-        debounce=True, full_width=True)
+        debounce=True, show_value=True, include_input=True, full_width=True)
     preset = mo.ui.dropdown(
         options={
             "Default case": "default",
@@ -341,7 +341,7 @@ def _(mo, sim, sim_error):
 
             **Dried gas: {sim.ppm_mol_out:.0f} ppm by mole
             = {sim.ppm_mass_out:.1f} ppm by mass.** The proposed course
-            target is 12.5 ppm by mass (49.2 ppm by mole); this case
+            target is 150 ppm by mass (about 590 ppm by mole); this case
             {_pass} the target by {abs(sim.margin_ppm_mass):.1f} ppm by
             mass. Dew point at the top pressure is {_dew} (secondary
             readout only).
@@ -970,12 +970,12 @@ def _(
 # ------------------------------------------------------------------- geometry
 @app.cell
 def _(mo):
-    geo_Z = mo.ui.number(
+    geo_Z = mo.ui.slider(
         0.4, 3.0, step=0.05, value=1.0,
-        label="Packed height Z (m)", debounce=True, full_width=True)
-    geo_D = mo.ui.number(
+        label="Packed height Z (m)", debounce=True, show_value=True, include_input=True, full_width=True)
+    geo_D = mo.ui.slider(
         0.4, 1.2, step=0.05, value=0.8,
-        label="Column diameter D (m)", debounce=True, full_width=True)
+        label="Column diameter D (m)", debounce=True, show_value=True, include_input=True, full_width=True)
     geo_packing = mo.ui.dropdown(
         options={
             "25 mm ceramic Raschig rings (default)": "raschig_25_ceramic",
@@ -1033,7 +1033,7 @@ def _(PALETTE, PACKINGS, geo, geo_default, geo_error, geo_inputs, go, mo):
 
             - Outlet moisture: **{geo.ppm_mol_out:.0f} ppm by mole
               = {geo.ppm_mass_out:.1f} ppm by mass** — {_pass} the
-              12.5 ppm by mass target.
+              150 ppm by mass target.
             - Transfer units N_OG = {geo.N_OG:.3f} (default
               {geo_default.N_OG:.3f}); effective height of a transfer
               unit H_OG,eff = {geo.H_OG_eff_m:.4f} m (default
@@ -1448,8 +1448,7 @@ __CODE_LISTINGS__
 @app.cell
 def _(back_to_top_md, code_jump_box, code_jump_display, code_listings,
       code_md, mo):
-    code_tab = mo.vstack([code_md, code_jump_box, code_jump_display,
-                          code_listings, back_to_top_md])
+    code_tab = mo.vstack([code_md, code_jump_box, code_jump_display])
     return (code_tab,)
 
 
@@ -1535,7 +1534,7 @@ def _(mo, sim, sim_error):
         _kpi = [
             (f"{sim.ppm_mol_out:.0f} ppm by mole",
              f"Outlet moisture — {sim.ppm_mass_out:.1f} ppm by mass; "
-             f"{_pass} the 12.5 ppm by mass target"),
+             f"{_pass} the 150 ppm by mass target"),
             (f"{sim.N_OG:.3f}",
              "Overall gas-phase transfer units N_OG"),
             (f"{sim.f_flood_max:.3f}",

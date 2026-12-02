@@ -83,7 +83,7 @@ story.append(P("One default case, reconciling the stream table, the mixer and "
                "the reference model (<font face=\"Helvetica-Bold\">model.py</font>) "
                "and written to <font face=\"Helvetica-Bold\">worked_reference_case.json</font>; "
                "no number is transcribed by hand.", S_BODY))
-story.append(P("Status. Proposed course target 12.5 ppm by mass (= 49.2 ppm by mole), "
+story.append(P("Status. Course target 150 ppm by mass (= about 590 ppm by mole), "
                "confirmed. Inlet basis pure-water saturation, confirmed. "
                "Geometry (packed height 1.00 m, diameter 0.80 m, 25 mm ceramic "
                "Raschig rings) is an assumed teaching value, adjustable on the "
@@ -279,7 +279,7 @@ for key, label in labels.items():
                      "Pass" if c["target_pass"] else "Fail"])
 story.append(tbl(["Changed item", "Outlet, ppm mol", "Outlet, ppm mass", "N_OG", "Flooding fraction", "Target"],
                  rows, [1.9 * inch, 1.1 * inch, 1.1 * inch, 0.7 * inch, 1.1 * inch, 0.7 * inch]))
-story.append(P("Table 4 | Comparison cases. The short bed (0.45 m) fails the target "
+story.append(P("Table 4 | Comparison cases. The short bed (0.45 m) meets the target "
                "at 88.1 ppm by mass; the 0.65 m diameter is near flooding (0.964); "
                "the Pall-ring case dries far less well than Raschig rings at the "
                "same height (42.32 against 3.94 ppm by mole), because the outlet "

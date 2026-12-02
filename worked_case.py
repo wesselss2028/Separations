@@ -12,7 +12,7 @@ Default case (confirmed decisions):
 - f_purge 0.05, R_LG 8.0 kg kg-1, G_dry 5000 kg h-1.
 - Geometry (assumed teaching values): Z 1.00 m, D 0.80 m,
   25 mm ceramic Raschig rings.
-- Proposed course target: 12.5 ppm by mass = 49.2 ppm by mole.
+- Course target: 150 ppm by mass = about 590 ppm by mole.
 """
 import json
 import math
@@ -200,8 +200,8 @@ def main():
              "Round teaching values, chosen before the outlet was computed"],
             ["G_dry = 5000 kg h-1", "assumed", "Nominal teaching stream"],
             ["Packing data", "assumed/typical", "Perry / vendor typical values"],
-            ["Outlet target", "proposed, confirmed",
-             "12.5 ppm by mass = 49.2 ppm by mole"],
+            ["Outlet target", "course criterion",
+             "150 ppm by mass = about 590 ppm by mole"],
             ["Inlet basis", "confirmed", "Pure-water saturation"],
         ],
     }
@@ -232,6 +232,8 @@ def main():
         "Q_cool_kW": round(float(r.Q_cool_W / 1000.0), 2),
         "residual_W": round(_resid, 2),
     }
+    from dataclasses import asdict
+    data["unrounded_reference"] = {key: value.tolist() if isinstance(value, np.ndarray) else value for key, value in asdict(r).items()}
     with open(OUT, "w") as f:
         json.dump(data, f, indent=2)
     print(f"wrote {OUT}")

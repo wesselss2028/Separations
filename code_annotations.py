@@ -433,7 +433,7 @@ heating in the designated cooler, so heating_required is
 set and no cooling duty is reported. The cooler duty is
 Q_cool = R · (h_B − h_R,out) in W. (6) The outlet state
 is formed: ppm by mole and by mass, pass/fail against the
-12.5 ppm by mass target, and the dew point by inverting
+150 ppm by mass target, and the dew point by inverting
 p_sat(T) = y_out · P_top (reported as "below 0 deg C"
 when the required pressure is below the saturation
 pressure at 0 deg C). (7) The residuals are the unrounded
@@ -512,7 +512,7 @@ outlet water mole fractions (dimensionless); ppm_mol_out
 and ppm_mass_out, the outlet moisture in ppm by mole and
 by mass; dew_point_C, the dew point in deg C (or the
 string "below 0 deg C"); target_pass and margin_ppm_mass
-against the 12.5 ppm by mass target; w_M and w_B, the
+against the 150 ppm by mass target; w_M and w_B, the
 mixed- and bottom-acid mass fractions; F_kg_h, R_kg_h,
 M_kg_h, B_kg_h, Q_kg_h and W_trans_kg_h, the five
 acid-stream flows and the water transferred, all in

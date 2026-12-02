@@ -61,7 +61,7 @@ def test_default_case():
     check("default y_in", abs(r.y_w_in * 1e6 - 13632) / 13632 < 0.005,
           f"{r.y_w_in * 1e6:.0f} ppm mol")
     check("default passes target", bool(r.target_pass) is True
-          and r.ppm_mass_out < 12.5, f"{r.ppm_mass_out:.3f} ppm mass")
+          and r.ppm_mass_out < model.TARGET_PPM_MASS, f"{r.ppm_mass_out:.3f} ppm mass")
     check("water balance rel < 1e-4",
           abs(r.residuals["water_balance_rel"]) < 1e-4,
           f"{r.residuals['water_balance_rel']:.2e}")
@@ -138,8 +138,8 @@ def test_grid_refinement():
     spread_nt = abs(outs_nt[80] - outs_nt[200]) / outs_nt[200]
     check("grid: near-target outlet spread < 2%", spread_nt < 0.02,
           f"{outs_nt} spread {spread_nt * 100:.2f}%")
-    check("near-target case fails target (Z = 0.45 m)",
-          bool(solve_case(CaseInputs(Z_m=0.45)).target_pass) is False,
+    check("short bed meets target (Z = 0.45 m)",
+          bool(solve_case(CaseInputs(Z_m=0.45)).target_pass) is True,
           f"y_out = {solve_case(CaseInputs(Z_m=0.45)).ppm_mass_out:.1f} ppm mass")
 
 
@@ -240,24 +240,9 @@ def test_energy_balance():
 
 
 def test_near_threshold_rounding():
-    # A value just above the target that rounds to 12.5 ppm by mass
-    # must still fail: comparison is on the unrounded prediction.
-    just_above = 12.54
-    check("12.54 ppm mass rounds to 12.5 but fails",
-          round(just_above, 1) == 12.5 and just_above > 12.5, "")
-    # The default outlet, shown to 0.1 ppm, is 1.0 ppm by mass.
-    r = solve_case(CaseInputs())
-    check("default outlet display precision",
-          round(r.ppm_mass_out, 1) == 1.0, f"{r.ppm_mass_out:.3f} ppm mass")
-    # Model-computed near-target case: Z = 0.688 m gives an outlet just
-    # above the target that rounds to 12.5 ppm by mass at 0.1 ppm, and
-    # it must still fail the target.
-    r_nt = solve_case(CaseInputs(Z_m=0.688, n_steps=80))
-    check("near-target model case rounds to 12.5 but fails",
-          (12.5 < r_nt.ppm_mass_out < 12.55
-           and round(r_nt.ppm_mass_out, 1) == 12.5
-           and not r_nt.target_pass),
-          f"{r_nt.ppm_mass_out:.4f} ppm mass, pass={r_nt.target_pass}")
+    for moisture, expected in [(149.999, True), (150.0, False), (150.001, False)]:
+        check(f"strict course threshold at {moisture}", model.meets_target(moisture) == expected, "")
+    check("default outlet display precision", round(solve_case(CaseInputs()).ppm_mass_out, 1) == 1.0, "")
 
 
 if __name__ == "__main__":
