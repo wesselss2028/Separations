@@ -9,7 +9,7 @@ from pathlib import Path
 import model
 
 PROCESS = {"T_g_in_C": [10, 15, 20, 25], "R_LG": [4, 8, 12]}
-GEOMETRY = {"Z_m": [0.4, 0.45, 0.7, 1, 1.5], "D_m": [0.65, 0.8, 1.2],
+GEOMETRY = {"Z_m": [0.4, 0.45, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.25, 1.5, 1.75, 2, 2.5, 3], "D_m": [0.65, 0.8, 1.2],
             "packing": list(model.PACKINGS)}
 
 def compute(experiment):
@@ -24,6 +24,13 @@ def compute(experiment):
     for key in keys:
         value = getattr(r, key)
         values[key] = value[::4].tolist() if hasattr(value, "shape") and value.ndim else value
+    dry = r.inputs.G_dry_mass_kg_h
+    def water_rate(y):
+        return dry * model.M_H2O / model.M_CL2 * y / (1 - y)
+    values["flows"] = dict(dry=dry, waterIn=water_rate(r.y_w_in),
+        waterOut=water_rate(r.y_w_out), absorbed=r.W_trans_kg_h, fresh=r.F_kg_h,
+        mixed=r.M_kg_h, bottom=r.B_kg_h, recycle=r.R_kg_h, purge=r.Q_kg_h,
+        purgeWater=r.Q_kg_h * (1 - r.w_B))
     return [name, params, values]
 
 def main():

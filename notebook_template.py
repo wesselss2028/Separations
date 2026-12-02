@@ -980,6 +980,8 @@ def _(mo):
         options={
             "25 mm ceramic Raschig rings (default)": "raschig_25_ceramic",
             "25 mm polypropylene Pall rings": "pall_25_pp",
+            "38 mm polypropylene Pall rings": "pall_38_pp",
+            "50 mm polypropylene Pall rings": "pall_50_pp",
         },
         value="25 mm ceramic Raschig rings (default)",
         label="Packing type")
