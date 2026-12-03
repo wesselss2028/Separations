@@ -154,14 +154,39 @@ $('bed-picker').onclick=e=>{
 };
 $('moisture-scale').onchange=e=>{logMoisture=e.target.value==='log';results();$('moisture-scale').focus()};
 out.querySelectorAll('[data-chart]').forEach(el=>el.onclick=e=>{const b=el.getBoundingClientRect(),ratio=((e.clientX-b.left)*300/b.width-48)/230;point=Math.min(50,Math.max(0,Math.round(50*ratio*Math.max(r.z_m.at(-1),frozen?.z_m.at(-1)||0)/r.z_m.at(-1))));results()})}
-const lesson=[
- ['Absorption','Water transfers from the gas into the bulk acid solution. The acid is hygroscopic. As water is absorbed, the mass fraction of sulfuric acid decreases.'],
- ['Equilibrium moisture','Let p* be the equilibrium water partial pressure over the acid (Pa), and P the local absolute pressure (Pa). The equilibrium mole fraction is y* = p*/P. Temperature and acid strength both affect p*.'],
- ['Driving force','Let y be the actual water mole fraction in the gas and y* its equilibrium value. Both are dimensionless. The difference y − y* gives the local gas-phase driving force. A positive value favors water absorption.'],
- ['Transfer rate','Let Kᵧa be the volumetric coefficient (mol m⁻³ s⁻¹ per unit mole fraction). Multiplying Kᵧa by y − y* gives the volumetric water transfer rate (mol m⁻³ s⁻¹). The wetted area is already included. The correlation is extrapolated for this viscous acid.'],
- ['Contact height','Let Z be packed height (m). The overall number of transfer units, N, is the integral of dy/(y − y*) from outlet to inlet gas composition. The effective transfer-unit height is Z/N (m).'],
- ['Energy and pressure','Absorption and acid dilution affect the temperature profile. The mixer and cooler close the recycle energy balance. The model uses a common local temperature and a simplified irrigated-bed pressure-drop correction.']
+// Each disclosure pairs the physical idea with its equation and symbol definitions.
+const lesson = [
+  ['Absorption', 'Water leaves the rising gas and enters the descending acid film.',
+    'ṁwater,absorbed = ṁwater,gas in − ṁwater,gas out',
+    'Each ṁ is a water mass flow in kg/h. At steady state the liquid gains the same amount of water that the gas loses.'],
+  ['Equilibrium moisture', 'At a given temperature and acid composition, the liquid sets an equilibrium water vapor pressure.',
+    'y* = p*w / P',
+    'p*w is the equilibrium partial pressure of water over the local solution. P is the local absolute gas pressure, in the same units. Their ratio is the equilibrium water mole fraction.'],
+  ['Driving force', 'Compare the actual gas moisture and the equilibrium moisture at the same packed height.',
+    'Δy = y − y*',
+    'Both values are mole fractions. A positive difference favors absorption. Multiply Δy by one million to read the driving force in ppm by mole on the simulator.'],
+  ['Transfer rate', 'The driving force and the wetted packing together determine how rapidly water transfers.',
+    'rᵥ = (Kᵧa)(y − y*)',
+    'rᵥ is the water transfer rate per packed volume in mol/(m³·s). The volumetric coefficient Kᵧa already includes wetted area. Its correlation is extrapolated for this acid.'],
+  ['Contact height', 'Transfer units describe the separation across the packed bed.',
+    'Nₒɢ = ∫ dy / (y − y*)     ·     Hₒɢ,eff = Z / Nₒɢ',
+    'Integrate from outlet to inlet water mole fraction using local equilibrium along the case. The solver accumulates transfer units over axial steps. Z is packed height in metres, Nₒɢ is dimensionless, and the effective transfer-unit height is in metres.'],
+  ['Energy and pressure', 'The cooler removes energy from the return liquid. Pressure falls as gas moves upward through the packing.',
+    'Q̇cool = ṁreturn (hbefore − hafter)     ·     ΔP = Pbase − Ptop',
+    'With mass flow in kg/s and specific enthalpy in J/kg, positive cooler duty is heat removed in watts. The difference between absolute endpoint pressures gives the packed-bed pressure drop in Pa. The model uses a common local phase temperature.'],
+  ['Column geometry', 'Diameter sets the area available for gas flow. Packed height sets the length of the contact region.',
+    'A = πD² / 4     ·     Vpacked = AZ     ·     uɢ = Qɢ / A',
+    'D is the internal diameter and Z is the packed height, both in metres. A is the empty cross-sectional area in m². Vpacked is the bulk bed volume in m³, including void space. Qɢ is the local gas volumetric flow in m³/s and uɢ is superficial velocity in m/s. At fixed Qɢ and Z, doubling D quadruples the area and reduces uɢ to one quarter.'],
+  ['Degrees of freedom', 'Count the independent specifications needed to determine the unknowns for a chosen boundary.',
+    'Degrees of freedom = unknowns − independent equations',
+    'Consider the sump splitter with known bottom flow B and composition. The recycle R and purge Q have the same composition as B. Two unknown flow rates and one independent balance, B = R + Q, leave one degree of freedom. Specifying the purge fraction f = Q/B closes the splitter: Q = fB and R = (1 − f)B. For B = 100 kg/h and f = 0.05, Q = 5 kg/h and R = 95 kg/h. The component balances give no additional independent equation at this ideal split. This count applies to the splitter.']
 ];
+function theoryCards() {
+  return '<div class="grid" style="align-items:start">'+lesson.map(([name,idea,equation,meaning]) =>
+    '<article><details style="padding:0;border:0"><summary style="cursor:pointer"><strong>'+esc(name)+'</strong><span style="display:block;margin-top:.5rem">'+esc(idea)+'</span></summary>'+
+    '<p><b>Equation</b><br><code style="white-space:normal">'+esc(equation)+'</code></p><p>'+esc(meaning)+'</p></details></article>'
+  ).join('')+'</div>';
+}
 const log=[['Original MUSE plan','ChatGPT critique 1','Keep the countercurrent diagram and linked profiles. Revisit the saturation calculation, ppm basis and mixed-acid inlet.'],['Revised MUSE plan','ChatGPT critique 2','Keep the single-section scope. Specify mixer energy, transfer-unit integration and limits of the mass-transfer correlation.'],['Worked-case review','ChatGPT recommendation','Use the idealized absorber as a software check. A chlorine-specific reference case needs its own balances, properties and verification.'],['Implementation baseline','Repository evidence','The inherited repository contains a Python model, chlorine-specific case, notebook builder and verification suite. The earlier hypothetical case and the repository case are distinct.'],['Redesign','Sarah · course decisions','Adopt the dark theme, three stream tours, secondary neutralization branch and strict 150 mg/kg criterion.'],['Implementation check','ChatGPT · current revision','Updated the model threshold and added boundary tests. Rebuilt the reference case and generated source listings. Independent fresh-agent approval has not been recorded.']];
 const transcript=[
  ['00:00','Wet chlorine enters below the packing. Gas moves upward while concentrated sulfuric acid flows down.'],
@@ -176,7 +201,7 @@ document.querySelector('nav').innerHTML=Object.entries(pages).map(([k,v])=>'<a h
 if(page==='overview')overview();
 if(page==='simulator'){if(qs){const q=new URLSearchParams(qs);mode=q.get('mode')==='Geometry'?'Geometry':'Process';for(const [k,v] of Object.entries(DATA.grid[mode]))params[mode][k]=v.find(x=>String(x)===q.get(k))??defaults[mode][k];point=Math.max(0,Math.min(50,parseInt(q.get('point'))||0));if(mode==='Process'){clearInlets();const v=Object.fromEntries(Object.keys(inletFields).map(k=>[k,Number(q.get(k))]));if(Object.entries(v).every(([k,x])=>q.has(k)&&x>=inletFields[k][1]&&x<=inletFields[k][2])){calculateInlets(v);return}}}simulator()}
 if(page==='industry')main.innerHTML=title('Industry context','From wet cell gas to a dried product stream.')+cards([['Why chlorine is dried','Wet chlorine from chlor-alkali production is cooled before drying. Moisture control matters to downstream equipment and materials selection.'],['Where chlorine goes','Chlorine is used to make sodium hypochlorite bleach and chemical intermediates, including precursors to PVC.'],['Why circulate acid?','A recirculating liquid wets the packing. Fresh acid and a purge maintain the steady-state acid and water inventories.'],['Spent acid treatment','In this course flowsheet, the purge goes to neutralization, then the neutralized wastewater goes to treatment. The treatment stage lies outside the modeled tower and recycle balances.']])+'<div class="drawing panel section">'+diagram('Acid',2)+'</div>';
-if(page==='theory')main.innerHTML=title('Theory','Read the physical meaning first, then use the simulator to test a prediction.')+cards(lesson);
+if(page==='theory')main.innerHTML=title('Theory','Select a topic to see its equations, symbols, and connection to the simulator.')+theoryCards();
 if(page==='workflow')main.innerHTML=title('AI workflow','Decision history reconstructed from the supplied review recap and the repository. Entries distinguish recommendations, course decisions and implementation evidence.')+link('lab/ai-workflow.pptx','AI process & tools · PowerPoint')+'<div class="grid section">'+log.map(([a,b,c])=>'<article><span class="pill">'+b+'</span><h3>'+a+'</h3><p>'+c+'</p></article>').join('')+'</div>';
 if(page==='media')main.innerHTML=title('Video & slides','Follow the streams through the reference case, then revisit a step using the transcript.')+'<video controls preload="metadata" poster="lab/poster.png"><source src="lab/walkthrough.mp4" type="video/mp4"><track default kind="captions" srclang="en" label="English" src="lab/captions.vtt"></video><div class="row section">'+link('lab/process.pptx','Process walkthrough · PowerPoint')+link('lab/ai-workflow.pptx','AI process & tools · PowerPoint')+'</div><section class="panel section"><h2>Transcript</h2>'+transcript.map(([t,p])=>'<p><button data-time="'+t+'">'+t+'</button> '+p+'</p>').join('')+'</section>';
 if(page==='media')main.querySelectorAll('[data-time]').forEach(b=>b.onclick=()=>{const v=main.querySelector('video');v.currentTime=Number(b.dataset.time.slice(3));v.play()});
