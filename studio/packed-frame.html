@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="../"><title>Packed absorber and theory</title><link rel="stylesheet" href="lab/style.css"><style>
+:root{color-scheme:light;--bg:#f7f7f1;--panel:#fff;--line:#cad6ca;--ink:#183f35;--muted:#475d52;--g:#276748;--b:#15698e;--r:#93431f}body{background:var(--bg)}main{padding:0;min-height:0;max-width:none}main>h1,main>h1+p,nav{display:none}.panel,article{border-radius:8px;padding:12px}.section{margin-top:12px}.drawing{background:#26392f;color:#ecf6ee}.drawing label,.drawing small{color:#ecf6ee}.chart svg{background:#24372f;border-radius:5px}.chart svg text,.drawing svg text{fill:#f2f7f1}.lab{grid-template-columns:minmax(205px,.58fr) minmax(0,1.7fr)}button,select,input{color:var(--ink);background:#fff}button[aria-pressed=true]{color:#fff;background:#245f48}.kpis strong{font-size:22px}@media(max-width:760px){.lab{grid-template-columns:1fr}} 
+</style></head><body><nav></nav><main></main><script src="lab/data.js"></script><script src="lab/app.js"></script><script>
+// Reuse the solved profiles and height selection from the original dashboard.
+const originalResults=results;
+function elevationPlot(values,z,label,color){
+ const low=Math.min(...values),high=Math.max(...values);
+ const x=v=>54+177*(v-low)/(high-low||1);
+ const y=v=>134-111*v/z.at(-1);
+ const pts=values.map((v,i)=>x(v)+','+y(z[i])).join(' ');
+ return '<svg viewBox="0 0 255 169" role="img" aria-label="'+label+' versus elevation"><path d="M50 18v117h186" fill="none" stroke="#74897e"/><polyline points="'+pts+'" stroke="'+color+'" stroke-width="2.5" fill="none"/><circle cx="'+x(values[point])+'" cy="'+y(z[point])+'" r="4" fill="'+color+'"/><g fill="#274b3b" font-size="11"><text x="6" y="26">Top</text><text x="6" y="135">Base</text><text x="52" y="151">'+low.toPrecision(4)+'</text><text x="193" y="151">'+high.toPrecision(4)+'</text></g></svg>';
+}
+results=function(){
+ originalResults();
+ const r=current(),out=document.getElementById('results');
+ if(!out||r.error)return;
+ const plots='<section class="panel section"><h3>Profiles through the packing</h3><small>Read gas upward and acid downward. The dot marks the selected bed height.</small><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div>Gas moisture (ppm mol)'+elevationPlot(r.y_w.map(v=>v*1e6),r.z_m,'Gas moisture','#176d8e')+'</div><div>Acid strength (wt%)'+elevationPlot(r.w_acid.map(v=>v*100),r.z_m,'Acid strength','#964c2e')+'</div></div></section>';
+ out.querySelector('.drawing')?.insertAdjacentHTML('afterend',plots);
+};
+if(location.hash.startsWith('#simulator'))results();
+function resize(){parent.postMessage({type:'studio-frame-size',height:Math.ceil(document.body.getBoundingClientRect().height)+12},location.origin)}
+new ResizeObserver(resize).observe(document.body);resize();
+document.addEventListener('click',e=>{const a=e.target.closest('a');if(a){a.target='_blank';a.rel='noopener'}},true);
+</script></body></html>
