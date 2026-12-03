@@ -16,4 +16,6 @@ def dashboard_result(r):
         waterOut=water_rate(r.y_w_out), absorbed=r.W_trans_kg_h, fresh=r.F_kg_h,
         mixed=r.M_kg_h, bottom=r.B_kg_h, recycle=r.R_kg_h, purge=r.Q_kg_h,
         purgeWater=r.Q_kg_h * (1 - r.w_B))
+    values["stream_temps"] = dict(feed=r.inputs.T_g_in_C, fresh=r.inputs.T_F_C,
+        mixed=r.inputs.T_M_C, bottom=r.T_B_C, cooled=r.T_cool_out_C)
     return values
