@@ -21,51 +21,57 @@ function overview(){view.innerHTML='<div class="intro"><div class="kicker">Cooli
 const trayDefaults={gas:5000,fresh:1600,recycle:32000,strength:98,wet:85,temp:15,pressure:125,stages:4,shell:4,diam:.8,spacing:.45,target:150};
 let tray={...trayDefaults},design=false;
 // Classroom exercise: solute-free mass ratios, constant dry component flows,
-// ideal stages and an illustrative linear equilibrium slope. No plant rating.
+// ideal stages and tabulated vapour pressure. No plant rating.
 function trayCase(p,n){
  const saturation=.61121*Math.exp((18.678-p.temp/234.5)*p.temp/(257.14+p.temp));
  const partial=p.wet/100*saturation;
  const yin=18.015/70.906*partial/(p.pressure-partial);
  const freshDry=p.fresh*p.strength/100,xf=(100-p.strength)/p.strength;
- const m=.015;
- function march(out){
-   const transferred=p.gas*(yin-out);
-   const xb=xf+transferred/freshDry;
-   const returnDry=p.recycle/(1+xb);
-   const L=freshDry+returnDry;
-   const xt=(freshDry*xf+returnDry*xb)/L;
-   const absorption=L/(m*p.gas);
-   let sum=1;
-   for(let j=0;j<n;j++)sum=1+absorption*sum;
-   const predicted=m*xt+(yin-m*xt)/sum;
-   return {residual:out-predicted,out,xt,xb,L,transferred,m,inlet:yin};
-
+ // Match the packed model's EPA Table 1a total-vapour-pressure approximation.
+ const grid=[[.000836,.0000197,.0000000117],[.00367,.000115,.000000121],[.0131,.000531,.000000914]];
+ function equilibrium(X){
+   const w=1/(1+X), col=w<.8?0:1, row=p.temp<20?0:1;
+   const fw=(w-(col===0?.6:.8))/(col===0?.2:.18), ft=(p.temp-row*20)/20;
+   function logPressure(i){return (1-fw)*Math.log(grid[i][col])+fw*Math.log(grid[i][col+1])}
+   const vapor=100*Math.exp((1-ft)*logPressure(row)+ft*logPressure(row+1));
+   return 18.015/70.906*vapor/(p.pressure-vapor);
  }
- // March upward in outlet ratio until the bottom matches the specified feed.
+ function march(out){
+   const transferred=p.gas*(yin-out), xb=xf+transferred/freshDry;
+   const returnDry=p.recycle/(1+xb), L=freshDry+returnDry;
+   const xt=(freshDry*xf+returnDry*xb)/L, stages=[];
+   let entering=yin;
+   for(let j=0;j<n;j++){
+     const X=xt+p.gas/L*(entering-out);
+     // A trial outlet can imply an impossible intermediate liquid state.
+     if(X<xf-1e-12)return {residual:1};
+     if(X>1/.6-1+1e-12)return {residual:-1};
+     const leaving=equilibrium(X);
+     stages.unshift({X,entering,leaving});
+     entering=leaving;
+   }
+   return {residual:out-entering,out,xt,xb,transferred,inlet:yin,equilibrium,stages};
+ }
  let lo=0,hi=yin;
- if(march(hi).residual<0 || march(lo).residual>0)return null;
- for(let i=0;i<90;i++){const mid=(lo+hi)/2;if(march(mid).residual>0)hi=mid;else lo=mid}
+ if(march(hi).residual<=0)return null;
+ for(let j=0;j<90;j++){const mid=(lo+hi)/2;if(march(mid).residual>0)hi=mid;else lo=mid}
  const r=march((lo+hi)/2);
- if(!Number.isFinite(r.residual)||Math.abs(r.residual)>1e-7)return null;
- // Recover the discrete states from the closed-form ideal-stage solution.
- const A=r.L/(m*p.gas), sums=[0];
- for(let j=1;j<=n+1;j++)sums.push(1+A*sums[j-1]);
+ if(!r.stages||Math.abs(r.residual)>1e-10)return null;
  r.steps=[[r.xt,r.out]];r.strengths=[];
- for(let j=1;j<=n;j++){
-   const y=m*r.xt+(yin-m*r.xt)*sums[j]/sums[n+1];
-   const next=m*r.xt+(yin-m*r.xt)*sums[j+1]/sums[n+1];
-   const x=y/m;r.steps.push([x,y],[x,next]);r.strengths.push(100/(1+x));
+ for(const stage of r.stages){
+   r.steps.push([stage.X,stage.leaving],[stage.X,stage.entering]);
+   r.strengths.push(100/(1+stage.X));
  }
  return r;
 }
 const fields=[
- ['gas','Dry chlorine (kg/h)',1000,12000],['wet','Feed moisture (% saturation)',1,100],['temp','Gas inlet (°C)',10,30],['pressure','Gas pressure (kPa abs.)',110,160],['fresh','Fresh acid solution (kg/h)',100,10000],['strength','Fresh acid strength (wt%)',85,98.5],['recycle','Acid recycle (kg/h)',0,80000],['shell','Shell height (m)',.5,20],['diam','Diameter (m)',.3,3],['spacing','Tray spacing (m)',.2,1],['stages','Ideal stages',1,12],['target','Outlet target (mg/kg)',1,2000]];
+ ['gas','Dry chlorine (kg/h)',1000,12000],['wet','Feed moisture (% saturation)',1,100],['temp','Gas inlet (°C)',10,30],['pressure','Gas pressure (kPa abs.)',110,160],['fresh','Fresh acid solution (kg/h)',100,10000],['strength','Fresh acid strength (wt%)',85,98],['recycle','Acid recycle (kg/h)',0,80000],['shell','Shell height (m)',.5,20],['diam','Diameter (m)',.3,3],['spacing','Tray spacing (m)',.2,1],['stages','Ideal stages',1,12],['target','Outlet target (mg/kg)',1,2000]];
 function stepsPlot(r){
- const pts=r.steps, xmin=pts[0][0], xmax=Math.max(...pts.map(p=>p[0])), ymin=Math.min(r.m*xmin,pts[0][1]), ymax=r.inlet;
+ const pts=r.steps, xmin=pts[0][0], xmax=Math.max(...pts.map(p=>p[0])), ymin=Math.min(r.equilibrium(xmin),pts[0][1]), ymax=r.inlet;
  const x=v=>62+305*(v-xmin)/(xmax-xmin||1),y=v=>200-166*(v-ymin)/(ymax-ymin||1);
  const poly=pts.map(([a,b])=>x(a)+','+y(b)).join(' ');
  const coords=(u,v)=>x(u)+' '+y(v);
- return '<svg viewBox="0 0 400 252" role="img" aria-label="Water equilibrium, operating line and numbered ideal-stage staircase"><path d="M62 24V200H375" stroke="#61776b" fill="none"/><path d="M'+coords(xmin,r.m*xmin)+' L'+coords(xmax,r.m*xmax)+'" stroke="#a04c28" stroke-width="2"/><path d="M'+coords(...pts[0])+' L'+coords(...pts.at(-1))+'" stroke="#277449" stroke-width="2"/><polyline points="'+poly+'" fill="none" stroke="#1876a0" stroke-width="2"/>'+pts.filter((_,i)=>i%2===1).map(([a,b],i)=>(i===0||i===r.strengths.length-1?txt(x(a)+3,y(b)-3,i+1):'')).join('')+txt(43,216,xmin.toPrecision(4))+txt(320,216,xmax.toPrecision(4))+txt(5,38,ymax.toPrecision(2))+txt(82,243,'X · kg water / kg dry acid')+'<text transform="translate(18 184) rotate(-90)">Y · kg water / kg dry gas</text></svg><small>Blue steps · green operating line · rust equilibrium line</small>';
+ return '<svg viewBox="0 0 400 252" role="img" aria-label="Water equilibrium, operating line and numbered ideal-stage staircase"><path d="M62 24V200H375" stroke="#61776b" fill="none"/><path d="M'+Array.from({length:41},(_,i)=>{const X=xmin+(xmax-xmin)*i/40;return coords(X,r.equilibrium(X))}).join(' L')+'" stroke="#a04c28" stroke-width="2"/><path d="M'+coords(...pts[0])+' L'+coords(...pts.at(-1))+'" stroke="#277449" stroke-width="2"/><polyline points="'+poly+'" fill="none" stroke="#1876a0" stroke-width="2"/>'+pts.filter((_,i)=>i%2===1).map(([a,b],i)=>(i===0||i===r.strengths.length-1?txt(x(a)+3,y(b)-3,i+1):'')).join('')+txt(43,216,xmin.toPrecision(4))+txt(320,216,xmax.toPrecision(4))+txt(5,38,ymax.toPrecision(2))+txt(82,243,'X · kg water / kg dry acid')+'<text transform="translate(18 184) rotate(-90)">Y · kg water / kg dry gas</text></svg><small>Blue steps · green operating line · rust equilibrium line</small>';
 }
 </script>
 <script src="../lab/data.js"></script><script src="core-theory.js"></script><script src="workspace.js"></script><script>
