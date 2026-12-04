@@ -1,0 +1,99 @@
+// Both absorber views share input, status and profile rendering.
+const referenceCase=DATA.cases.find(([mode,p])=>mode==='Process'&&p.T_g_in_C===15&&p.R_LG===8)[2];
+const packedInitial={gas:5000,wet:100,temp:15,pressure:125,strength:98,
+  fresh:referenceCase.flows.fresh,recycle:referenceCase.flows.recycle,
+  shell:4,diam:.8,bed:1,packing:'raschig_25_ceramic'};
+const packed={...packedInitial};
+const packings={raschig_25_ceramic:'25 mm ceramic rings',pall_25_pp:'25 mm PP Pall rings',pall_38_pp:'38 mm PP Pall rings',pall_50_pp:'50 mm PP Pall rings'};
+let paused=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let worker=null,busy=false,queued=null,timer=0,revision=0;
+const display=v=>Number(v).toLocaleString('en-US',{maximumSignificantDigits:4});
+function dryness(value){
+ const gap=DATA.threshold-value;
+ const state=gap===0?'At limit':gap>0?'✓ Meets spec':'✕ Above spec';
+ return '<span class="dry '+(gap>0?'pass':'miss')+'"><b>'+state+'</b> · '+(gap===0?'requires <150 mg/kg':display(Math.abs(gap))+' mg/kg '+(gap>0?'below':'above')+' limit')+'</span>';
+}
+function profile(title,unit,values,positions,isTray,color,log=false){
+ const lo=Math.min(...values),hi=Math.max(...values),scale=log?Math.log10:v=>v;
+ const x=i=>49+145*(positions[i]-positions[0])/(positions.at(-1)-positions[0]||1);
+ const y=v=>hi===lo?54:85-63*(scale(v)-scale(lo))/(scale(hi)-scale(lo));
+ const points=values.map((v,i)=>x(i)+','+y(v)).join(' ');
+ const ticks=positions.map((p,i)=>((isTray&&positions.length<=8)||i===0||i===positions.length-1)?'<text text-anchor="middle" x="'+x(i)+'" y="102">'+display(p)+'</text>':'').join('');
+ return '<section class="mini"><h3>'+title+'</h3><small>'+unit+'</small><svg viewBox="0 0 209 126" aria-label="'+title+' by '+(isTray?'tray number':'packed height')+'"><path d="M49 22H194M49 54H194M49 85H194" stroke="#e1e7df" fill="none"/><text x="1" y="25">'+display(hi)+'</text>'+(hi===lo?'':'<text x="1" y="87">'+display(lo)+'</text>')+'<polyline points="'+points+'" fill="none" stroke="'+color+'" stroke-width="2"/>'+(isTray?values.map((v,i)=>'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="2.3" fill="'+color+'"/>').join(''):'')+ticks+'<text x="116" text-anchor="middle" y="122">'+(isTray?'Tray number':'Packed height (m)')+'</text></svg></section>';
+}
+function tower(isTray,x,r,n){
+ const internals=isTray?Array.from({length:n},(_,i)=>{
+ const y=49+(i+.5)*144/n;return '<path d="M85 '+y+'h64v7" stroke="#994520" fill="none"/>'+txt(106,y-2,String(i+1))+
+ '<circle class="bubble" cx="95" cy="'+(y-2)+'" r="2.6" fill="#217746"/><circle class="bubble delay" cx="101" cy="'+(y-4)+'" r="2" fill="#2484a4"/>'}).join(''):
+ '<defs><pattern id="ring" width="10" height="10" patternUnits="userSpaceOnUse"><path d="m0 5 5 -4 5 4 -5 4z" fill="none" stroke="#94aa97"/></pattern></defs><rect x="85" y="55" width="66" height="132" fill="url(#ring)"/>';
+ const mixed=isTray?100/(1+r.xt):100*r.w_acid.at(-1),bottom=isTray?r.strengths.at(-1):100*r.w_acid[0];
+ return '<svg class="tower" viewBox="0 0 290 233" role="img" aria-label="Gas rises; water transfers into descending acid"><rect x="76" y="21" width="86" height="188" rx="18" fill="#e9f2e9" stroke="#82a18a"/><path d="M85 40h68" stroke="#697d72" stroke-dasharray="3 2"/>'+internals+
+ '<path class="trace" d="M17 193H81V15H45" stroke="#207649"/><path class="trace" d="M19 200H90V128H110" stroke="#2086ae"/><path class="trace" d="M110 128H145V206H194" stroke="#76489a"/><path class="trace" d="M243 47H154V200H195" stroke="#a24f28"/>'+
+ txt(12,14,'Dry gas ↑')+txt(4,222,'Wet gas ↑')+txt(175,33,'Mixed acid ↓')+txt(177,68,display(mixed)+' wt%')+txt(178,183,'Bottom acid')+txt(188,223,display(bottom)+' wt%')+'</svg><small class="flowkey">Green: chlorine · Blue: vapor · Purple: absorbed water · Rust: acid</small>';
+}
+function moisturePlot(r){
+ const curves=[r.y_w,r.y_star].map(row=>row.map(y=>Math.log10(y*1e6)));
+ const low=Math.floor(Math.min(...curves.flat())),high=Math.ceil(Math.max(...curves.flat()));
+ const pos=v=>153-125*(v-low)/(high-low||1);
+ return '<svg viewBox="0 0 360 207" aria-label="Gas moisture above equilibrium versus packed height">'+
+ Array.from({length:high-low+1},(_,i)=>{const v=low+i;return '<path d="M47 '+pos(v)+'H335" stroke="#e1e7df"/>'+txt(2,pos(v)+3,'10^'+v)}).join('')+
+ curves.map((c,j)=>'<polyline points="'+c.map((v,i)=>(47+288*r.z_m[i]/r.z_m.at(-1))+','+pos(v)).join(' ')+'" fill="none" stroke="'+(j?'#a24f28':'#1681a1')+'" stroke-width="2.5"/>').join('')+
+ txt(45,172,'0')+txt(315,172,display(r.z_m.at(-1)))+txt(115,194,'Packed height (m)')+'</svg><small>Actual (blue) and equilibrium (rust) · ppm by mole, log scale</small>';
+}
+function notice(message){const el=document.getElementById('ws-result');if(el)el.innerHTML='<p class="panel" role="status">'+message+'</p>'}
+function drawCase(isTray,x,r,n){
+ const positions=isTray?r.strengths.map((_,i)=>i+1):r.z_m;
+ const gas=isTray?r.strengths.map((_,i)=>{const y=r.steps[2*i+1][1];return 1e6*y/(1+y)}):r.y_w.map(y=>1e6*y);
+ const drive=isTray?r.strengths.map((_,i)=>r.steps[2*i+2][1]-r.steps[2*i+1][1]):r.driving_force_ppm;
+ const ppm=isTray?1e6*r.out/(1+r.out):r.ppm_mass_out;
+ const el=document.getElementById('ws-result');if(!el)return;
+ el.innerHTML='<div class="statusbar" role="status"><b>Predicted dryness · '+display(ppm)+' mg/kg</b>'+dryness(ppm)+'<span>'+display(isTray?r.transferred:r.W_trans_kg_h)+' kg/h absorbed</span></div>'+
+ '<div class="pair"><section class="panel"><div class="row"><h2>'+ (isTray?'Tray section':'Packed section')+'</h2><button id="motion">'+(paused?'Play flow':'Pause flow')+'</button></div>'+tower(isTray,x,r,n)+'</section><section class="panel"><h2>'+(isTray?'McCabe–Thiele stepping':'Moisture through the bed')+'</h2>'+(isTray?stepsPlot(r):moisturePlot(r))+'</section></div>'+
+ '<div class="profiles">'+profile('Gas moisture',isTray?'Leaving gas · mg/kg':'Gas · ppm by mole',gas,positions,isTray,'#167d9d')+
+ profile(isTray?'Contact driving force':'Local driving force',isTray?'Y entering − Y* · kg/kg':'y − y* · ppm by mole',drive,positions,isTray,'#784999')+
+ profile('Acid strength','Liquid · wt% acid',isTray?r.strengths:r.w_acid.map(v=>100*v),positions,isTray,'#a4512e')+
+ profile('Temperature',isTray?'Isothermal assumption · °C':'Model temperature · °C',isTray?positions.map(()=>x.temp):r.T_C,positions,isTray,'#20784f')+'</div>'+
+ '<small>'+(isTray?'Tray 1 is at the top. '+n+' ideal stages. '+((n-1)*x.spacing>=x.shell?'Tray span leaves no room for both end sections.':'Unoccupied shell height: '+display(x.shell-(n-1)*x.spacing)+' m.'):'0 m is the base of the packing. Unpacked shell height: '+display(x.shell-x.bed)+' m. Pressure drop: '+display(r.delta_P_Pa)+' Pa. Cooler duty: '+display(r.Q_cool_W/1000)+' kW.')+' Cross-section: '+display(Math.PI*x.diam*x.diam/4)+' m².</small>';
+ el.classList.toggle('paused',paused);
+ document.getElementById('motion').onclick=e=>{paused=!paused;el.classList.toggle('paused',paused);e.target.textContent=paused?'Play flow':'Pause flow'};
+}
+function sendPacked(){
+ if(busy||!queued)return;
+ if(!worker)worker=new Worker('../lab/inlet-worker.js');
+ const job=queued;queued=null;busy=true;
+ function finish(data){busy=false;if(location.hash==='#packed'&&revision===job.version){
+ if(data.result)drawCase(false,job.x,data.result);else notice('Packed case unavailable. '+String(data.error||'Check the inputs or connection.').replace(/[<>&]/g,''))}
+ sendPacked()}
+ worker.onmessage=e=>finish(e.data);worker.onerror=()=>{worker.terminate();worker=null;finish({error:'Could not load the packed model. Check your connection and edit a setpoint to retry.'})};
+ const x=job.x;const pv=.61121*Math.exp((18.678-x.temp/234.5)*x.temp/(257.14+x.temp))*x.wet/100;
+ worker.postMessage({wet:x.gas*(1+18.015/70.906*pv/(x.pressure-pv)),humidity:x.wet,temperature:x.temp,pressure:x.pressure,strength:x.strength,fresh:x.fresh,recycle:x.recycle,Z_m:x.bed,D_m:x.diam,packing:x.packing});
+}
+function refresh(isTray){
+ const form=document.getElementById('ws-inputs');revision++;clearTimeout(timer);queued=null;
+ if(!form.checkValidity()){notice('Complete the highlighted setpoint to calculate predicted dryness.');return}
+ const x=isTray?tray:packed;
+ for(const [k,v] of new FormData(form))if(k!=='mode')x[k]=k==='packing'?v:Number(v);
+ if(!isTray&&x.shell<x.bed){notice('Packed height exceeds shell height. Adjust either height to calculate this case.');return}
+ if(isTray){
+ for(let n=design?1:x.stages;n<=12;n++){const r=trayCase(x,n);if(!r){notice('These inputs do not resolve an absorption case.');return}if(!design||1e6*r.out/(1+r.out)<x.target){drawCase(true,x,r,n);return}}
+ notice('The selected target is not reached within 12 ideal stages.');return}
+ if(Object.keys(packedInitial).every(k=>k==='shell'||x[k]===packedInitial[k])){drawCase(false,x,referenceCase);return}
+ notice('Calculating… Updating packed-bed profiles and predicted dryness.');
+ const job={version:revision,x:{...x}};timer=setTimeout(()=>{queued=job;sendPacked()},180);
+}
+function lab(isTray){
+ const x=isTray?tray:packed, defs=Object.fromEntries(fields.map(([k,...v])=>[k,v]));
+ function input(k){
+ if(k==='packing')return '<label>Packing type<select name="packing">'+Object.entries(packings).map(([key,label])=>'<option value="'+key+'" '+(key===x.packing?'selected':'')+'>'+label+'</option>').join('')+'</select></label>';
+ const [label,min,max]=defs[k]||['Packed height (m)',.4,3];
+ return '<label>'+label+'<input type="number" name="'+k+'" value="'+x[k]+'" min="'+(!isTray&&k==='recycle'?1:min)+'" max="'+max+'" step="'+(k==='stages'?1:'any')+'" required></label>';
+ }
+ const groups=[['Gas feed',['gas','wet','temp','pressure']],['Acid loop',['fresh','strength','recycle']],['Geometry',isTray?['shell','diam','spacing',design?'target':'stages']:['shell','diam','bed','packing']]];
+ view.innerHTML='<div class="row labhead"><h1>'+(isTray?'Tray absorber':'Packed absorber')+'</h1><a href="#packed">Packed absorber</a> / <a href="#tray">Tray absorber</a></div><div class="workspace"><form class="panel" id="ws-inputs"><h2>Case inputs</h2><small>● Live updates</small>'+
+ (isTray?'<label>Calculation<select name="mode"><option value="out">Predict outlet</option><option value="count" '+(design?'selected':'')+'>Find ideal stages</option></select></label>':'')+
+ groups.map(([title,keys])=>'<h3>'+title+'</h3><div class="controls">'+keys.map(input).join('')+'</div>').join('')+'</form><div id="ws-result"></div></div>'+
+ '<details><summary>Model assumptions and detailed tools</summary><p>'+(isTray?'Ideal stages use an illustrative equilibrium Y* = 0.015 X and an isothermal contact temperature equal to the input gas temperature. X and Y are solute-free mass ratios. The stage count has a classroom maximum of 12.':'The packed column uses the existing Python model and solved reference case. Adjusted inputs require the browser Python runtime. Shell height describes the vessel; transfer is calculated over the packed height.')+' The course dryness specification is strictly below 150 mg water/kg wet outlet gas. <a href="../#simulator">Original detailed simulator</a>.</p></details>';
+ const form=document.getElementById('ws-inputs');form.onsubmit=e=>e.preventDefault();
+ form.oninput=e=>{if(e.target.name==='mode'){design=e.target.value==='count';lab(true)}else refresh(isTray)};
+ refresh(isTray);
+}
