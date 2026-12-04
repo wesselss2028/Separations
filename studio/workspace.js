@@ -6,7 +6,7 @@ const packedInitial={gas:5000,wet:100,temp:15,pressure:125,strength:98,
 const packed={...packedInitial};
 const packings={raschig_25_ceramic:'25 mm ceramic rings',pall_25_pp:'25 mm PP Pall rings',pall_38_pp:'38 mm PP Pall rings',pall_50_pp:'50 mm PP Pall rings'};
 let paused=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let worker=null,busy=false,queued=null,timer=0,revision=0;
+let worker=null,busy=false,queued=null,revision=0;
 const display=v=>Number(v).toLocaleString('en-US',{maximumSignificantDigits:4});
 function dryness(value){
  const gap=DATA.threshold-value;
@@ -57,11 +57,16 @@ function drawCase(isTray,x,r,n){
  el.classList.toggle('paused',paused);
  document.getElementById('motion').onclick=e=>{paused=!paused;el.classList.toggle('paused',paused);e.target.textContent=paused?'Play flow':'Pause flow'};
 }
+const recentPacked = new Map();
+function packedKey(x){
+ const {shell, ...solverInputs} = x;
+ return JSON.stringify(solverInputs);
+}
 function sendPacked(){
  if(busy||!queued)return;
  if(!worker)worker=new Worker('../lab/inlet-worker.js');
  const job=queued;queued=null;busy=true;
- function finish(data){busy=false;if(location.hash==='#packed'&&revision===job.version){
+ function finish(data){busy=false;if(data.result){recentPacked.set(job.key,data.result);if(recentPacked.size>16)recentPacked.delete(recentPacked.keys().next().value)}if(location.hash==='#packed'&&revision===job.version){
  if(data.result)drawCase(false,job.x,data.result);else notice('Packed case unavailable. '+String(data.error||'Check the inputs or connection.').replace(/[<>&]/g,''))}
  sendPacked()}
  worker.onmessage=e=>finish(e.data);worker.onerror=()=>{worker.terminate();worker=null;finish({error:'Could not load the packed model. Check your connection and edit a setpoint to retry.'})};
@@ -69,7 +74,7 @@ function sendPacked(){
  worker.postMessage({wet:x.gas*(1+18.015/70.906*pv/(x.pressure-pv)),humidity:x.wet,temperature:x.temp,pressure:x.pressure,strength:x.strength,fresh:x.fresh,recycle:x.recycle,Z_m:x.bed,D_m:x.diam,packing:x.packing});
 }
 function refresh(isTray){
- const form=document.getElementById('ws-inputs');revision++;clearTimeout(timer);queued=null;
+ const form=document.getElementById('ws-inputs');revision++;queued=null;
  if(!form.checkValidity()){notice('Complete the highlighted setpoint to calculate predicted dryness.');return}
  const x=isTray?tray:packed;
  for(const [k,v] of new FormData(form))if(k!=='mode')x[k]=k==='packing'?v:Number(v);
@@ -78,10 +83,13 @@ function refresh(isTray){
  for(let n=design?1:x.stages;n<=12;n++){const r=trayCase(x,n);if(!r){notice('These inputs do not resolve an absorption case.');return}if(!design||1e6*r.out/(1+r.out)<x.target){drawCase(true,x,r,n);return}}
  notice('The selected target is not reached within 12 ideal stages.');return}
  if(Object.keys(packedInitial).every(k=>k==='shell'||x[k]===packedInitial[k])){drawCase(false,x,referenceCase);return}
+ const key=packedKey(x);
+ if(recentPacked.has(key)){drawCase(false,x,recentPacked.get(key));return}
  notice('Calculating… Updating packed-bed profiles and predicted dryness.');
- const job={version:revision,x:{...x}};timer=setTimeout(()=>{queued=job;sendPacked()},180);
+ queued={version:revision,x:{...x},key};sendPacked();
 }
 function lab(isTray){
+ if(!isTray&&!worker){try{worker=new Worker('../lab/inlet-worker.js');worker.onerror=()=>{worker.terminate();worker=null}}catch{worker=null}}
  const x=isTray?tray:packed, defs=Object.fromEntries(fields.map(([k,...v])=>[k,v]));
  function input(k){
  if(k==='packing')return '<label>Packing type<select name="packing">'+Object.entries(packings).map(([key,label])=>'<option value="'+key+'" '+(key===x.packing?'selected':'')+'>'+label+'</option>').join('')+'</select></label>';
