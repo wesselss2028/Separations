@@ -80,8 +80,10 @@ function refresh(isTray){
  for(const [k,v] of new FormData(form))if(k!=='mode')x[k]=k==='packing'?v:Number(v);
  if(!isTray&&x.shell<x.bed){notice('Packed height exceeds shell height. Adjust either height to calculate this case.');return}
  if(isTray){
- for(let n=design?1:x.stages;n<=12;n++){const r=trayCase(x,n);if(!r){notice('These inputs do not resolve an absorption case.');return}if(!design||1e6*r.out/(1+r.out)<x.target){drawCase(true,x,r,n);return}}
- notice('The selected target is not reached within 12 ideal stages.');return}
+ const fits=n=>(n-1)*x.spacing<x.shell;
+ if(!design&&!fits(x.stages)){notice('Trays do not fit. The tray span is '+display((x.stages-1)*x.spacing)+' m in a '+display(x.shell)+' m shell. Reduce the stage count or spacing, or increase shell height.');return}
+ for(let n=design?1:x.stages;n<=12&&fits(n);n++){const r=trayCase(x,n);if(!r){notice('No absorption solution within the model’s liquid-property range.');return}if(!design||1e6*r.out/(1+r.out)<x.target){drawCase(true,x,r,n);return}}
+ notice('The selected target is not reached by the ideal stages that fit this shell (maximum 12).');return}
  if(Object.keys(packedInitial).every(k=>k==='shell'||x[k]===packedInitial[k])){drawCase(false,x,referenceCase);return}
  const key=packedKey(x);
  if(recentPacked.has(key)){drawCase(false,x,recentPacked.get(key));return}
@@ -98,10 +100,11 @@ function lab(isTray){
  }
  const groups=[['Gas feed',['gas','wet','temp','pressure']],['Acid loop',['fresh','strength','recycle']],['Geometry',isTray?['shell','diam','spacing',design?'target':'stages']:['shell','diam','bed','packing']]];
  view.innerHTML='<div class="row labhead"><h1>'+(isTray?'Tray absorber':'Packed absorber')+'</h1><a href="#packed">Packed absorber</a> / <a href="#tray">Tray absorber</a></div><div class="workspace"><form class="panel" id="ws-inputs"><h2>Case inputs</h2><small>● Live updates</small>'+
- (isTray?'<label>Calculation<select name="mode"><option value="out">Predict outlet</option><option value="count" '+(design?'selected':'')+'>Find ideal stages</option></select></label>':'')+
+ (isTray?'<button type="button" id="tray-example">Load in-spec example</button><label>Calculation<select name="mode"><option value="out">Predict outlet</option><option value="count" '+(design?'selected':'')+'>Find ideal stages</option></select></label>':'')+
  groups.map(([title,keys])=>'<h3>'+title+'</h3><div class="controls">'+keys.map(input).join('')+'</div>').join('')+'</form><div id="ws-result"></div></div>'+
- '<details><summary>Model assumptions and detailed tools</summary><p>'+(isTray?'Ideal stages use an illustrative equilibrium Y* = 0.015 X and an isothermal contact temperature equal to the input gas temperature. X and Y are solute-free mass ratios. The stage count has a classroom maximum of 12.':'The packed column uses the existing Python model and solved reference case. Adjusted inputs require the browser Python runtime. Shell height describes the vessel; transfer is calculated over the packed height.')+' The course dryness specification is strictly below 150 mg water/kg wet outlet gas. <a href="../#simulator">Original detailed simulator</a>.</p></details>';
+ '<details><summary>Model assumptions and detailed tools</summary><p>'+(isTray?'Isothermal ideal stages use the packed model’s EPA Table 1a approximation for water equilibrium. Total solution vapour pressure approximates water partial pressure. Tray efficiency and hydraulic capacity are outside this model. X and Y are solute-free mass ratios. The stage count has a classroom maximum of 12.':'The packed column uses the existing Python model and solved reference case. Adjusted inputs require the browser Python runtime. Shell height describes the vessel; transfer is calculated over the packed height.')+' The course dryness specification is strictly below 150 mg water/kg wet outlet gas. <a href="../#simulator">Original detailed simulator</a>.</p></details>';
  const form=document.getElementById('ws-inputs');form.onsubmit=e=>e.preventDefault();
  form.oninput=e=>{if(e.target.name==='mode'){design=e.target.value==='count';lab(true)}else refresh(isTray)};
+ if(isTray)document.getElementById('tray-example').onclick=()=>{Object.assign(tray,trayDefaults);design=false;lab(true)};
  refresh(isTray);
 }
