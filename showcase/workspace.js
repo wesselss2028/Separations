@@ -36,14 +36,38 @@ function tower(isTray,x,r,n){
  '<path class="trace" d="M17 193H94V15H45" stroke="#207649"/><path class="trace" d="M19 200H90V128H110" stroke="#2086ae"/><path class="trace" d="M110 128H145V206H194" stroke="#76489a"/><path class="trace" d="M243 47H154V200H195" stroke="#a24f28"/></g>'+
  txt(12,14,'Dry gas ↑')+txt(4,222,'Wet gas ↑')+txt(175,33,'Mixed acid ↓')+txt(177,68,display(mixed)+' wt%')+txt(178,183,'Bottom acid')+txt(188,223,display(bottom)+' wt%')+'</svg><small class="flowkey">Green: chlorine · Blue: vapor · Purple: absorbed water · Rust: acid</small>';
 }
+function packedMoistureChart(values, elevations, title, logarithmic, color){
+ const ppm=values.map(value=>value*1e6);
+ const data=ppm.map(value=>logarithmic?Math.log10(Math.max(value,Number.MIN_VALUE)):value);
+ const min=Math.min(...data),max=Math.max(...data);
+ const padding=(max-min)*.06 || Math.max(Math.abs(max)*.05,.000001);
+ const low=logarithmic?Math.floor(min):Math.max(0,min-padding);
+ const high=logarithmic?Math.max(Math.ceil(max),low+1):max+padding;
+ const divisions=logarithmic?Math.min(6,high-low):4;
+ const first=elevations[0],last=elevations.at(-1);
+ const x=z=>64+310*(z-first)/(last-first||1);
+ const y=value=>126-102*(value-low)/(high-low||1);
+ const format=value=>Number(value.toPrecision(5)).toString();
+ const ticks=Array.from({length:divisions+1},(_,i)=>{
+   const fraction=i/divisions;
+   const raw=low+(high-low)*fraction;
+   const tick=logarithmic?Math.round(raw):raw;
+   return '<path d="M64 '+y(tick)+'H374" stroke="#dce5eb"/><text x="58" y="'+(y(tick)+4)+'" text-anchor="end">'+
+     (logarithmic?'10<tspan baseline-shift="super" font-size="9">'+tick+'</tspan>':format(tick))+'</text>';
+ }).join('');
+ const elevationTicks=[first,(first+last)/2,last].map(z=>
+   '<path d="M'+x(z)+' 126v4" stroke="#718391"/><text x="'+x(z)+'" y="145" text-anchor="middle">'+format(z)+'</text>').join('');
+ const points=data.map((value,i)=>x(elevations[i])+','+y(value)).join(' ');
+ return '<section class="packed-moisture-chart"><h3>'+title+'</h3><small>ppm by mole · '+(logarithmic?'log scale':'linear scale')+'</small>'+
+   '<svg viewBox="0 0 396 170" role="img" aria-label="'+title+' versus elevation from base">'+ticks+
+   '<path d="M64 24V126H374" fill="none" stroke="#718391"/>'+elevationTicks+
+   '<polyline points="'+points+'" fill="none" stroke="'+color+'" stroke-width="2.5"/>'+
+   '<text x="219" y="165" text-anchor="middle">Elevation from base (m)</text></svg></section>';
+}
 function moisturePlot(r,x){
- const curves=[r.y_w,r.y_star].map(row=>row.map(y=>Math.log10(y*1e6)));
- const low=Math.floor(Math.min(...curves.flat())),high=Math.ceil(Math.max(...curves.flat()));
- const pos=v=>153-125*(v-low)/(high-low||1);
- return '<svg viewBox="0 0 360 207" aria-label="Gas moisture above equilibrium versus packed height">'+
- Array.from({length:high-low+1},(_,i)=>{const v=low+i;return '<path d="M47 '+pos(v)+'H335" stroke="#e1e7df"/>'+txt(2,pos(v)+3,'10^'+v)}).join('')+
- curves.map((c,j)=>'<polyline points="'+c.map((v,i)=>(47+288*((x.shell-x.bed)/2+r.z_m[i])/x.shell)+','+pos(v)).join(' ')+'" fill="none" stroke="'+(j?'#a24f28':'#1681a1')+'" stroke-width="2.5"/>').join('')+
- txt(45,172,'0')+txt(315,172,display(x.shell))+txt(115,194,'Elevation from base (m)')+'</svg><small>Actual (blue) and equilibrium (rust) · ppm by mole, log scale</small>';
+ const elevations=r.z_m.map(z=>z+(x.shell-x.bed)/2);
+ return packedMoistureChart(r.y_w,elevations,'Actual gas moisture',true,'#1681a1')+
+   packedMoistureChart(r.y_star,elevations,'Equilibrium moisture',false,'#a24f28');
 }
 function notice(message){const el=document.getElementById('ws-result');if(el)el.innerHTML='<p class="panel" role="status">'+message+'</p>'}
 let inspectedTray=0, elevationAxis=false, fitStages=false;
