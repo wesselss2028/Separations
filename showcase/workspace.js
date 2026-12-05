@@ -47,13 +47,6 @@ function moisturePlot(r,x){
 }
 function notice(message){const el=document.getElementById('ws-result');if(el)el.innerHTML='<p class="panel" role="status">'+message+'</p>'}
 let inspectedTray=0, elevationAxis=false, fitStages=false;
-function trayGeometry(x,n){
- const span=(n-1)*x.spacing, clearance=(x.shell-span)/2;
- const scale=Math.min(245/x.shell,105/x.diam);
- const width=x.diam*scale,height=x.shell*scale,left=100-width/2,top=15;
- const area=Math.PI*x.diam**2/4;
- return '<details open><summary>Tray geometry</summary><svg style="max-height:190px;width:100%" viewBox="0 0 350 280" role="img" aria-label="Scaled shell and tray elevations"><rect x="'+left+'" y="'+top+'" width="'+width+'" height="'+height+'" rx="4" fill="#edf4ef" stroke="#537466"/>'+Array.from({length:n},(_,i)=>{const y=top+(clearance+i*x.spacing)*scale;return '<path d="M'+left+' '+y+'h'+width+'" stroke="#a4512e"><title>Tray '+(i+1)+'</title></path>'}).join('')+txt(168,48,'Shell '+display(x.shell)+' m')+txt(168,80,'Diameter '+display(x.diam)+' m')+txt(168,112,'Tray span '+display(span)+' m')+txt(168,144,'Spacing '+display(x.spacing)+' m')+'</svg><small>Trays centered for display. Cross-section '+display(area)+' m² · Dry gas mass flux '+display(x.gas/area)+' kg/(m²·h). At fixed ideal-stage count, vessel dimensions affect fit and loading; composition follows the stage balances.</small></details>';
-}
 function comparison(isTray, ppm, absorbed){
  const baseline = isTray ? trayCase(trayDefaults, trayDefaults.stages) : referenceCase;
  const baseMoisture = isTray ? 1e6*baseline.out/(1+baseline.out) : baseline.ppm_mass_out;
@@ -77,7 +70,7 @@ function drawCase(isTray,x,r,n){
  '<small>'+(isTray?'Tray 1 is at the top. '+n+' ideal stages. '+((n-1)*x.spacing>=x.shell?'Tray span leaves no room for both end sections.':'Unoccupied shell height: '+display(x.shell-(n-1)*x.spacing)+' m.'):'Profiles show the bed centered in the shell. 0 m is the vessel base. Unpacked shell height: '+display(x.shell-x.bed)+' m. Pressure drop: '+display(r.delta_P_Pa)+' Pa. Cooler duty: '+display(r.Q_cool_W/1000)+' kW.')+' Cross-section: '+display(Math.PI*x.diam*x.diam/4)+' m².</small>';
  el.querySelector('.statusbar').insertAdjacentHTML('afterend',comparison(isTray,ppm,isTray?r.transferred:r.W_trans_kg_h));
  el.insertAdjacentHTML('beforeend',streamDiagram(isTray,x,r));
- if(isTray){document.getElementById('profile-axis').onchange=e=>{elevationAxis=e.target.selectedIndex===1;drawCase(true,x,r,n)};el.insertAdjacentHTML('beforeend',trayGeometry(x,n));function selectTray(number,focus){
+ if(isTray){document.getElementById('profile-axis').onchange=e=>{elevationAxis=e.target.selectedIndex===1;drawCase(true,x,r,n)};function selectTray(number,focus){
  inspectedTray=number;
  drawCase(true,x,r,n);
  document.querySelector(focus)?.focus({preventScroll:true});
