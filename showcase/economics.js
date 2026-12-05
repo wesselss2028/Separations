@@ -2,6 +2,7 @@
 const economicsMaterials = {
   steel: ['Carbon steel shell', 1],
   lined: ['Lined steel shell', 1.6],
+  frp: ['CPVC-lined FRP shell', null],
   stainless: ['316L stainless steel shell', 2.3]
 };
 const economicsPacking = {
@@ -20,6 +21,7 @@ const economicsInputs = {
   disposal: ['Spent-acid handling (USD/US gal)', 6, 0],
   density: ['Spent-acid density (kg/L)', 1.8, 0.01],
   shellRate: ['Carbon steel shell allowance (USD/m²)', 2500, 0],
+  frpFactor: ['CPVC-lined FRP cost factor vs. carbon steel', 1.6, 0.01],
   demister: ['Demister allowance per tower (USD)', 2500, 0],
   install: ['Installed cost / purchased cost', 2, 1],
   packingRate: ['Packing (USD/m³)', 1200, 0],
@@ -57,9 +59,9 @@ function economicsPage() {
   const select = key => {
     const [label,options,initial] = economicsSelections[key];
     return `<label>${label}<select name="${key}">${Object.entries(options).map(([value,[name,factor]])=>
-      `<option value="${value}" ${value===initial?'selected':''}>${name}${key==='packing'?'':` (×${factor})`}</option>`).join('')}</select></label>`;
+      `<option value="${value}" ${value===initial?'selected':''}>${name}${key==='packing'?'':factor===null?' (editable factor)':` (×${factor})`}</option>`).join('')}</select></label>`;
   };
-  const assumptions = ['hours','acidPrice','electricity','disposal','density','shellRate','demister','install'];
+  const assumptions = ['hours','acidPrice','electricity','disposal','density','shellRate','frpFactor','demister','install'];
   const feed = packedCase.gas.toLocaleString('en-US');
   view.innerHTML = `
     <section class="lab-banner">
@@ -103,6 +105,7 @@ function economicsPage() {
         <li><a href="https://www.intratec.us/solutions/primary-commodity-prices/commodity/sulfuric-acid-prices">Intratec sulfuric acid pricing</a> gives a May 2026 U.S. import benchmark of USD 146/metric ton. Pricing the 98 wt% solution at that value is a teaching assumption.</li>
         <li><a href="https://www.hazardouswastedisposal.com/hazardous-waste-blog/hazardous-waste-disposal-cost">Hazardous waste disposal guide</a> gives USD 4–8/US gal for common acids. The page starts at USD 6/US gal as an illustrative off-site handling cost.</li>
         <li><a href="https://www.electricchoice.com/electricity-prices-by-state/texas/">Electric Choice Texas electricity context</a>. The comparison uses the assigned USD 0.16/kWh and 8,000 hours/year.</li>
+        <li><a href="https://rpscomposites.com/wp-content/uploads/2024/03/Tanks-and-Vessels-Nov-2022.pdf">RPS Composites</a> shows a CPVC-lined chlorine drying tower. The liner is the wetted barrier and the FRP provides structural backing. The default cost factor is an editable classroom assumption.</li>
         <li><a href="https://cbe.statler.wvu.edu/files/d/e595cb51-82d7-4c97-bee7-ead8ac4522ca/mtbe-d.pdf#page=8">WVU equipment costing example</a> illustrates the shell-plus-internals breakdown.</li>
       </ul>
     </details>`;
@@ -149,8 +152,9 @@ function economicsPage() {
       return fitNote + chart + '<table class="economics-results"><caption>Estimated costs in USD</caption><tbody>' +
         rows.map(([label,cost])=>'<tr><th scope="row">'+label+'</th><td>'+cost+'</td></tr>').join('') + '</tbody></table>';
     }
-    const packedShell = shellArea * value('shellRate') * economicsMaterials[option('packedShell')][1];
-    const trayShell = shellArea * value('shellRate') * economicsMaterials[option('trayShell')][1];
+    const shellCost = name => shellArea * value('shellRate') * (economicsMaterials[option(name)][1] ?? value('frpFactor'));
+    const packedShell = shellCost('packedShell');
+    const trayShell = shellCost('trayShell');
     const physicalTrays = Math.ceil(trayInputs.stages * 100 / value('efficiency'));
     const traySpan = (physicalTrays - 1) * trayInputs.spacing;
     const fits = traySpan < trayInputs.shell;
