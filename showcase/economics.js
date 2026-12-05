@@ -15,7 +15,7 @@ const economicsTrayMaterials = {
   stainless: ['316L stainless steel trays', 1.8]
 };
 const economicsInputs = {
-  hours: ['Operating hours per year', 8000, 0, 8760],
+  hours: ['Operating hours per year', plantBasis.operatingHours, 0, 8760],
   acidPrice: ['Fresh acid (USD/metric ton of 98 wt% solution)', 146, 0],
   electricity: ['Electricity (USD/kWh)', 0.16, 0],
   disposal: ['Spent-acid handling (USD/US gal)', 6, 0],
@@ -26,10 +26,10 @@ const economicsInputs = {
   install: ['Installed cost / purchased cost', 2, 1],
   packingRate: ['Packing (USD/m³)', 1200, 0],
   distributor: ['Distributor and packing support (USD)', 4000, 0],
-  packedPower: ['Assumed electrical load (kW)', 25, 0],
+  packedPower: ['Assumed electrical load per tower (kW)', 31.25, 0],
   trayRate: ['Carbon steel tray assembly (USD/m² per tray)', 2200, 0],
   efficiency: ['Overall tray efficiency (%)', 60, 1, 100],
-  trayPower: ['Assumed electrical load (kW)', 25, 0]
+  trayPower: ['Assumed electrical load per tower (kW)', 31.25, 0]
 };
 const economicsSelections = {
   packedShell: ['Shell material', economicsMaterials, 'steel'],
@@ -40,6 +40,7 @@ const economicsSelections = {
 
 function economicsPage() {
   const packedCase = packedInitial;
+  const {annualTonnes,parallelTrains} = plantBasis;
   const trayInputs = {...trayDefaults, ...packedCase, stages: trayDefaults.stages};
   const tray = trayCase(trayInputs, trayInputs.stages);
   if (!tray) {
@@ -69,9 +70,10 @@ function economicsPage() {
       <p>Compare the cost of a packed tower and a tray tower at the same chlorine drying duty.</p>
     </section>
     <section class="panel economics-basis" aria-label="Comparison basis">
-      <h2>Matched reference case</h2>
-      <p>${feed} kg/h dry chlorine · ${packedCase.wet}% inlet saturation · ${packedCase.temp} °C · ${packedCase.pressure} kPa abs. · outlet target &lt;${centrifugalMoistureLimit} ppmw</p>
-      <p>Both cases use ${packedCase.strength} wt% fresh acid at ${display(packedCase.fresh)} kg/h, recycle ${display(packedCase.recycle)} kg/h, and use a ${packedCase.shell} m × ${packedCase.diam} m shell. These are reference cases for comparing cost, with material selections applied to the budget only.</p>
+      <h2>${annualTonnes.toLocaleString('en-US')} metric tonnes per year</h2>
+      <p><strong>${parallelTrains} parallel towers per alternative</strong> · ${(packedCase.gas * parallelTrains).toLocaleString('en-US')} kg/h plant dry chlorine flow · ${plantBasis.operatingHours.toLocaleString('en-US')} operating h/yr at baseline</p>
+      <p><strong>Per tower</strong> · ${feed} kg/h dry chlorine · ${packedCase.wet}% inlet saturation · ${packedCase.temp} °C · ${packedCase.pressure} kPa abs. · outlet target &lt;${centrifugalMoistureLimit} ppmw</p>
+      <p>Both cases use ${packedCase.strength} wt% fresh acid at ${display(packedCase.fresh)} kg/h, recycle ${display(packedCase.recycle)} kg/h, and use a ${packedCase.shell} m tall, ${display(packedCase.diam)} m diameter shell. The plant totals are ${display(packedCase.fresh*parallelTrains)} kg/h fresh acid and ${display(packedCase.recycle*parallelTrains)} kg/h recycle. The reference acid-to-gas ratios are held constant for this illustrative scale-up.</p>
     </section>
     <form id="economics-form">
       <section class="panel">
@@ -100,7 +102,7 @@ function economicsPage() {
       <summary>Cost basis and sources</summary>
       <p>Material factors, equipment unit costs, the installation multiplier, spent-acid density and electrical loads are editable classroom assumptions. Material options illustrate cost sensitivity. Actual material suitability and installed pricing require a separate engineering and supplier review.</p>
       <p>Approximate shell area includes the cylinder and two flat head areas. Purchased equipment cost adds the shell, internals and demister. Installed CAPEX multiplies purchased cost by the installation factor. This scope covers the tower assembly. If physical trays exceed the available shell span, installed CAPEX is withheld until the assumed efficiency gives a count that fits. The height check uses tray span only.</p>
-      <p>Annual operating cost includes purchased acid, handling the purge stream, and assumed electrical load. Spent acid is converted from kg to US gallons using the entered density and 3.785411784 L/US gal. Electrical loads are user assumptions for pumps and cooling auxiliaries. The tray model is isothermal and does not calculate cooler power.</p>
+      <p>Annual operating cost includes purchased acid, handling the purge stream, and assumed electrical load. Spent acid is converted from kg to US gallons using the entered density and 3.785411784 L/US gal. Electrical loads are user assumptions for pumps and cooling auxiliaries. The tray model is isothermal and does not calculate cooler power. Plant CAPEX multiplies the installed tower-assembly cost by the number of identical towers. Annual costs use all towers and the entered operating hours.</p>
       <ul>
         <li><a href="https://www.intratec.us/solutions/primary-commodity-prices/commodity/sulfuric-acid-prices">Intratec sulfuric acid pricing</a> gives a May 2026 U.S. import benchmark of USD 146/metric ton. Pricing the 98 wt% solution at that value is a teaching assumption.</li>
         <li><a href="https://www.hazardouswastedisposal.com/hazardous-waste-blog/hazardous-waste-disposal-cost">Hazardous waste disposal guide</a> gives USD 4–8/US gal for common acids. The page starts at USD 6/US gal as an illustrative off-site handling cost.</li>
@@ -122,15 +124,15 @@ function economicsPage() {
     const value = name => form.elements[name].valueAsNumber;
     const option = name => form.elements[name].value;
     const hours = value('hours');
-    const acid = hours * packedCase.fresh / 1000 * value('acidPrice');
+    const acid = hours * parallelTrains * packedCase.fresh / 1000 * value('acidPrice');
     function results(shell, internals, hardware, purge, power, fitNote, fits) {
       const demister = value('demister');
       const purchased = shell + internals + (hardware ?? 0) + demister;
       const installed = purchased * value('install');
-      const handling = hours * purge / value('density') / 3.785411784 * value('disposal');
-      const electricity = hours * power * value('electricity');
+      const handling = hours * parallelTrains * purge / value('density') / 3.785411784 * value('disposal');
+      const electricity = hours * parallelTrains * power * value('electricity');
       const annual = acid + handling + electricity;
-      const production = packedCase.gas * hours / 1000;
+      const production = packedCase.gas * parallelTrains * hours / 1000;
       const rows = [
         ['Vessel shell', usd(shell)],
         [hardware===null ? 'Tray assemblies' : 'Packing', usd(internals)],
@@ -138,18 +140,20 @@ function economicsPage() {
         ['Demister', usd(demister)],
         ['Purchased equipment', usd(purchased)],
         ['Installation allowance', fits ? usd(installed - purchased) : 'Tray span exceeds shell'],
-        ['Installed column CAPEX', fits ? usd(installed) : 'Tray span exceeds shell'],
-        ['Fresh acid / year', usd(acid)],
+        ['Installed CAPEX per tower', fits ? usd(installed) : 'Tray span exceeds shell'],
+        ['Installed tower CAPEX · plant total', fits ? usd(installed * parallelTrains) : 'Tray span exceeds shell'],
+        ['Annual chlorine production (metric t)', production.toLocaleString('en-US',{maximumFractionDigits:0})],
+        ['Fresh acid / year · plant total', usd(acid)],
         ['Spent acid handling / year', usd(handling)],
         ['Electricity / year', usd(electricity)],
         ['Total operating cost / year', usd(annual)],
         ['Operating cost / metric ton chlorine', production ? unitCost(annual/production) : 'No annual production']
       ];
       const segments = [['Shell', shell], ['Internals', internals + (hardware ?? 0) + demister], ['Installation', installed - purchased]];
-      const chart = fits && installed > 0 ? '<figure class="economics-breakdown"><figcaption>Installed CAPEX breakdown</figcaption><div class="economics-bar" aria-hidden="true">' +
+      const chart = fits && installed > 0 ? '<figure class="economics-breakdown"><figcaption>Installed CAPEX breakdown per tower</figcaption><div class="economics-bar" aria-hidden="true">' +
         segments.map(([,cost])=>'<span style="width:'+100*cost/installed+'%"></span>').join('') +
         '</div><ul>'+segments.map(([label,cost])=>'<li>'+label+' · '+usd(cost)+'</li>').join('')+'</ul></figure>' : '';
-      return fitNote + chart + '<table class="economics-results"><caption>Estimated costs in USD</caption><tbody>' +
+      return fitNote + chart + '<table class="economics-results"><caption>Tower equipment and annual plant costs (USD)</caption><tbody>' +
         rows.map(([label,cost])=>'<tr><th scope="row">'+label+'</th><td>'+cost+'</td></tr>').join('') + '</tbody></table>';
     }
     const shellCost = name => shellArea * value('shellRate') * (economicsMaterials[option(name)][1] ?? value('frpFactor'));
