@@ -102,11 +102,123 @@ function stepsPlot(r,selected=0){
 }
 </script>
 <script src="../studio/core-theory.js"></script><script src="streams.js"></script><script src="workspace.js?v=plant-baseline"></script><script>
+const aiTools=[
+  [
+    "MUSE",
+    "Drafted and reviewed the plan, then built the original teaching website."
+  ],
+  [
+    "Astra",
+    "Critiqued the plan and original site, and implemented a redesign."
+  ],
+  [
+    "Additional ChatGPT sessions and Codex",
+    "Reviewed the website, revised the Showcase, checked demonstrations, updated the repository, and drafted presentation materials. Some fresh-agent sessions were recorded by role only."
+  ],
+  [
+    "OpenAI ImageGen",
+    "Created layout mockups and concept schematics that guided the interactive diagrams."
+  ]
+];
 const historyEntries=[
- ['Planning','MUSE proposed the site. Astra reviewed the plan, a fresh MUSE agent reviewed it independently, and Astra reviewed it again.'],
- ['Original website','MUSE built the planned website. The team made changes and asked a fresh Astra agent to critique the result.'],
- ['Redesign','Astra built a new website. A fresh agent critiqued it and another fresh agent produced a modified version.'],
- ['Showcase','A new agent tested the Studio simulators, reviewed the teaching case and prepared mockups. After team approval, this separate section was built with stream tracing and linked tray inspection.']
+  [
+    "Planning the first version",
+    "MUSE and Astra",
+    "Plan a separations teaching website that traces water through chlorine drying and lets students change absorber inputs.",
+    "MUSE proposed the site. Astra critiqued the plan, a fresh MUSE session reviewed it, and Astra checked it again. Stream tracing, profiles, and course connections stayed in the plan.",
+    []
+  ],
+  [
+    "Building and reviewing the original",
+    "MUSE and a fresh Astra session",
+    "Build the approved plan, revise the early site, and critique the result as a new visitor.",
+    "MUSE built the original GitHub Pages site. After student revisions, Astra critiqued the site. The project direction moved toward clearer balances, stream labels and controls.",
+    [
+      1,
+      3,
+      5,
+      6,
+      7
+    ]
+  ],
+  [
+    "Redesigning the simulators",
+    "Astra and additional fresh AI sessions",
+    "Review the redesign. Show what happens when geometry or acid inputs change, and make the tray stages easier to read.",
+    "Astra built a new version. Other fresh sessions critiqued it and produced revisions. Studio linked geometry and profiles, added a workable tray equilibrium case, and introduced individual stage inspection.",
+    [
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14
+    ]
+  ],
+  [
+    "Making a separate Showcase",
+    "ChatGPT and Codex",
+    "Review the live Studio site at laptop size. Borrow the demonstration workflow from the PD&C reference, and keep McCabe–Thiele central to the tray page.",
+    "The student chose a separate Showcase URL and kept earlier builds available. The new version grouped controls and made the experiments easier to demonstrate.",
+    [
+      15,
+      16
+    ]
+  ],
+  [
+    "Choosing the schematic style",
+    "OpenAI ImageGen, ChatGPT and Codex",
+    "Try illustrated alternatives, simplify them, and match the compact side-view style of the reference schematic.",
+    "ImageGen produced layout mockups and successive schematic concepts. The student selected gray equipment cutaways with color-coded streams. Codex implemented interactive diagrams and grouped the Theory cards.",
+    [
+      17
+    ]
+  ],
+  [
+    "Comparing packed moisture plots",
+    "ChatGPT and Codex",
+    "Explain the shared log plot, then try separate charts to make equilibrium changes easier to see.",
+    "The student reviewed the split view and chose the original shared plot. Codex restored it and updated the asset URLs so browsers would load the restored version.",
+    [
+      18,
+      19,
+      20
+    ]
+  ],
+  [
+    "Setting and demonstrating the moisture target",
+    "ChatGPT and Codex",
+    "Check the compressor sources and show what changes help each contactor meet a stricter outlet target.",
+    "The site adopted a strict target below 20 ppmw for a large centrifugal compressor example. Tray presets now illustrate the effect of acid strength, and packed presets illustrate the effect of bed height.",
+    [
+      21,
+      22,
+      23
+    ]
+  ],
+  [
+    "Adding economics and testing the plant scale",
+    "ChatGPT and Codex",
+    "Compare both tower types at matched duty, make materials editable, consider lined FRP, and check the plant throughput units before scaling.",
+    "The student chose an illustrative comparison and supplied the operating and cost assumptions. The final scale-up used 1.5 million metric tonnes per year and 30 parallel towers as an illustrative plant basis. The material choices were treated as cost inputs.",
+    [
+      24,
+      25,
+      26,
+      27
+    ]
+  ],
+  [
+    "Preparing and simplifying the presentation",
+    "ChatGPT and Codex",
+    "Document the MUSE and Astra comparison, outline the live demo, explain the green operating line, and keep the presentation focused on separations.",
+    "The presentation draft and companion guide summarized the AI workflow and decisions. The student later removed the Economics page from the live site and kept the overview focused on the dryness target.",
+    [
+      28,
+      29
+    ]
+  ]
 ];
 function theoryPage(){
  const trayConstruction=['McCabe–Thiele construction','Each step represents one ideal tray.','Y leaving = Y*(X leaving, T, P)','The operating line relates passing streams. The equilibrium curve pairs streams leaving the same tray, using tabulated vapor pressure. X and Y are kg water per kg dry acid and dry chlorine, respectively.'];
@@ -131,13 +243,29 @@ const decisions=[
  ['Packed simulator revisions','Implemented','Add packing choices, separate shell and bed heights, direct stream labels and expandable equations.'],
  ['First redesign proposal','Declined','A dedicated head-to-head comparison page and a compulsory step-by-step walkthrough.'],
  ['Design preview','Accepted','Keep chlorine drying central. Add a light layout, a CDC flowsheet, a dryer close-up and graphical ideal stages.'],
- ['Current build','Implemented','Separate the redesign from the original website. Trace chlorine, acid, water vapor and absorbed water in both overview drawings.']
+ ['Separate Showcase','Implemented','Keep earlier builds available for comparison.'],
+ ['Split packed moisture plots','Reverted','Use the shared log scale to compare actual and equilibrium moisture.'],
+ ['Economics page','Removed for presentation','Keep the live demo focused on the separation and simulator behavior.']
 ];
+function aiOverview(){
+ const repo='https://github.com/wesselss2028/Separations';
+ const tooling=aiTools.map(([tool,role])=>'<tr><th scope="row">'+tool+'</th><td>'+role+'</td></tr>').join('');
+ const conversations=historyEntries.map(([title,participants,prompt,outcome,prs])=>
+  '<li><details><summary><strong>'+title+'</strong> · '+participants+'</summary><h3>What was asked</h3><p>'+prompt+'</p><h3>What changed</h3><p>'+outcome+'</p>'+
+  (prs.length?'<p>GitHub changes '+prs.map(n=>'<a href="'+repo+'/pull/'+n+'">#'+n+'</a>').join(', ')+'</p>':'')+'</details></li>').join('');
+ const choices=decisions.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('');
+ return '<div class="lab-banner"><h1>AI overview</h1><p>This project explored how different AI models can plan, critique, and build a chemical engineering teaching site under student direction.</p></div>'+
+  '<section class="panel"><h2>AI tools and roles</h2><table><thead><tr><th scope="col">Tool or session</th><th scope="col">Contribution</th></tr></thead><tbody>'+tooling+'</tbody></table></section>'+
+  '<h2>Project conversations</h2><p>These are summaries of the available project conversations and prompts. Several early sessions are recorded by model name or role. Exact model versions and the full transcripts are unavailable in this record.</p><ol class="timeline">'+conversations+'</ol>'+
+  '<h2>Student decisions</h2><section class="panel"><table><thead><tr><th scope="col">Discussion</th><th scope="col">Decision</th><th scope="col">Outcome</th></tr></thead><tbody>'+choices+'</tbody></table></section>'+
+  '<section class="panel"><h2>Builds and tools</h2><p><a href="../">Original MUSE website</a> · <a href="../studio/">Earlier Studio redesign</a> · <a href="#overview">Current Showcase</a> · <a href="'+repo+'/pulls?q=is%3Apr">GitHub pull requests</a></p>'+
+  '<p>GitHub Pages hosts the site. The tray calculation runs in JavaScript, and the packed-bed calculation uses Python through Pyodide in a browser worker. AI assisted development and review.</p></section>';
+}
 function render(){const key=location.hash.slice(1)||'overview';document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#'+(key==='tower-detail'?'overview':key))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(key==='packed'||key==='tray')lab(key==='tray');
  else if(key==='presentation')view.innerHTML='<h1>Presentation &amp; video</h1>';
  else if(key==='theory')view.innerHTML=theoryPage();
- else if(key==='history')view.innerHTML='<h1>AI overview</h1><p>How the team used independent reviews to develop the chlorine drying website.</p><ol class="timeline">'+historyEntries.map(([title,body])=>'<li><h2>'+title+'</h2><p>'+body+'</p></li>').join('')+'</ol><h2>Design decisions</h2><section class="panel"><table><thead><tr><th>Discussion</th><th>Decision</th><th>Outcome</th></tr></thead><tbody>'+decisions.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></section>';
+ else if(key==='history')view.innerHTML=aiOverview();
  else if(key==='resources')view.innerHTML='<h1>Project resources</h1><div class="pair">'+[['Worked case','Full packed-column balances and numerical checks.','../worked_reference_case.pdf'],['Reference data','Machine-readable worked reference case.','../worked_reference_case.json'],['Code and assumptions','Annotated Python model and supporting materials.','../#code'],['Source register','Property data, correlation ranges and teaching assumptions.','../#references'],['Centrifugal compressor moisture target','EVP reports a limit below 20 ppm by mass for some large centrifugal chlorine compressors.','https://www.evpvacuum.com/liquid-ring-chlorine-gas-compressor-and-centrifugal-compressor-comparison-between.html'],['Video and slides','Process walkthrough, transcript and presentations.','../#media'],['Original website','The original dark-theme site and its simulator.','../']].map(([n,t,l])=>'<article class="panel"><h2><a href="'+l+'">'+n+'</a></h2><p>'+t+'</p></article>').join('')+'</div>';
  else overview();if(key==='tower-detail')document.getElementById('tower-detail').scrollIntoView();else window.scrollTo(0,0)}
 window.addEventListener('hashchange',render);render();
