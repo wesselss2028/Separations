@@ -28,12 +28,12 @@ function tower(isTray,x,r,n){
  const band=Math.min(16,188*x.spacing/x.shell);
  return '<g class="stagepick" role="button" tabindex="0" data-stage="'+(i+1)+'" aria-label="Inspect tray '+(i+1)+'"><rect x="80" y="'+(y-band)+'" width="76" height="'+band+'" fill="'+(inspectedTray===i+1?'#d9bce9':'transparent')+'"/><path d="M85 '+y+'h64v7" stroke="#994520" fill="none"/>'+txt(106,y-2,String(i+1))+
  '<circle class="bubble" cx="95" cy="'+(y-2)+'" r="2.6" fill="#217746"/><circle class="bubble delay" cx="101" cy="'+(y-4)+'" r="2" fill="#2484a4"/></g>'}).join(''):
- '<defs><pattern id="ring" width="10" height="10" patternUnits="userSpaceOnUse"><path d="m0 5 5 -4 5 4 -5 4z" fill="none" stroke="#94aa97"/></pattern></defs><rect x="85" y="'+(115-94*x.bed/x.shell)+'" width="66" height="'+(188*x.bed/x.shell)+'" fill="url(#ring)"/>';
+ '<rect x="85" y="'+(115-94*x.bed/x.shell)+'" width="66" height="'+(188*x.bed/x.shell)+'" fill="url(#tower-packing)" stroke="#8596a4"/>';
  const scale=Math.min(188/x.shell,86/x.diam);
  const transform='translate(119 115) scale('+x.diam*scale/86+' '+x.shell*scale/188+') translate(-119 -115)';
  const mixed=isTray?100/(1+r.xt):100*r.w_acid.at(-1),bottom=isTray?r.strengths.at(-1):100*r.w_acid[0];
- return '<svg class="tower" viewBox="0 0 290 233" role="img" aria-label="Gas rises; water transfers into descending acid"><g transform="'+transform+'"><rect x="76" y="21" width="86" height="188" rx="18" fill="#e9f2e9" stroke="#82a18a"/><path d="M85 40h68" stroke="#697d72" stroke-dasharray="3 2"/>'+internals+
- '<path class="trace" d="M17 193H81V15H45" stroke="#207649"/><path class="trace" d="M19 200H90V128H110" stroke="#2086ae"/><path class="trace" d="M110 128H145V206H194" stroke="#76489a"/><path class="trace" d="M243 47H154V200H195" stroke="#a24f28"/></g>'+
+ return '<svg class="tower" viewBox="0 0 290 233" role="img" aria-label="Gas rises; water transfers into descending acid"><defs>'+equipmentDefs('tower')+'</defs><g transform="'+transform+'">'+vesselShell('tower',76,21,86,188)+'<path d="M85 40h68" stroke="#657888" stroke-dasharray="3 2"/><path d="M95 52h56m-48 0v5m12-5v5m12-5v5m12-5v5" stroke="#a04c28"/>'+internals+
+ '<path class="trace" d="M17 193H94V15H45" stroke="#207649"/><path class="trace" d="M19 200H90V128H110" stroke="#2086ae"/><path class="trace" d="M110 128H145V206H194" stroke="#76489a"/><path class="trace" d="M243 47H154V200H195" stroke="#a24f28"/></g>'+
  txt(12,14,'Dry gas ↑')+txt(4,222,'Wet gas ↑')+txt(175,33,'Mixed acid ↓')+txt(177,68,display(mixed)+' wt%')+txt(178,183,'Bottom acid')+txt(188,223,display(bottom)+' wt%')+'</svg><small class="flowkey">Green: chlorine · Blue: vapor · Purple: absorbed water · Rust: acid</small>';
 }
 function moisturePlot(r,x){
@@ -69,7 +69,7 @@ function drawCase(isTray,x,r,n){
  const ppm=isTray?1e6*r.out/(1+r.out):r.ppm_mass_out;
  const el=document.getElementById('ws-result');if(!el)return;
  el.innerHTML='<div class="statusbar" role="status"><b>Outlet moisture · '+display(ppm)+' mg/kg</b><span>Course target &lt;150 mg water/kg wet gas</span>'+dryness(ppm)+'<span>'+display(isTray?r.transferred:r.W_trans_kg_h)+' kg/h water absorbed</span></div>'+
- '<div class="pair"><section class="panel"><div class="row"><h2>'+ (isTray?'Tray section':'Packed section')+'</h2><button id="motion">'+(paused?'Play flow':'Pause flow')+'</button></div>'+tower(isTray,x,r,n)+'</section><section class="panel"><h2>'+(isTray?'McCabe–Thiele stepping':'Moisture through the bed')+'</h2>'+(isTray?'<label>Inspect stage <select id="inspect-stage"><option value="0">All '+n+' stages</option>'+r.stages.map((_,i)=>'<option value="'+(i+1)+'" '+(inspectedTray===i+1?'selected':'')+'>Tray '+(i+1)+'</option>').join('')+'</select></label><div id="stage-plot">'+stepsPlot(r,inspectedTray)+'</div>':moisturePlot(r,x))+(isTray?'<p class="plotnote">Green shows passing streams from the stage balance. Rust shows gas in equilibrium with the liquid. Each step is one ideal, isothermal tray. Tray 1 is at the top.</p>'+trayBars(r,x):'<div id="packed-inspect"></div>')+'</section></div>'+
+ '<div class="pair"><section class="panel"><div class="row"><h2>'+ (isTray?'Tray section':'Packed section')+'</h2><button id="motion">'+(paused?'Play flow':'Pause flow')+'</button></div>'+tower(isTray,x,r,n)+'</section><section class="panel"><h2>'+(isTray?'McCabe–Thiele stepping':'Moisture through the bed')+'</h2>'+(isTray?'<label>Inspect stage <select id="inspect-stage"><option value="0">All '+n+' stages</option>'+r.stages.map((_,i)=>'<option value="'+(i+1)+'" '+(inspectedTray===i+1?'selected':'')+'>Tray '+(i+1)+'</option>').join('')+'</select></label><div id="stage-plot">'+stepsPlot(r,inspectedTray)+'</div>':moisturePlot(r,x))+(isTray?'<p class="plotnote">Green shows passing streams from the stage balance. Rust shows gas in equilibrium with the liquid. Each step is one ideal, isothermal tray. Tray 1 is at the top.</p>'+trayBars(r,x): '')+'</section></div>'+
  (isTray?'<label>Profile horizontal axis <select id="profile-axis"><option>Tray number</option><option '+(elevationAxis?'selected':'')+'>Elevation from base (m)</option></select></label>':'')+'<div class="profiles">'+profile('Gas moisture',isTray?'Leaving gas · mg/kg':'Gas · ppm by mole',gas,positions,isTray,'#167d9d')+
  profile(isTray?'Contact driving force':'Local driving force',isTray?'Y entering − Y* · kg/kg':'y − y* · ppm by mole',drive,positions,isTray,'#784999')+
  profile('Acid strength','Liquid · wt% acid',isTray?r.strengths:r.w_acid.map(v=>100*v),positions,isTray,'#a4512e')+
@@ -77,7 +77,6 @@ function drawCase(isTray,x,r,n){
  '<small>'+(isTray?'Tray 1 is at the top. '+n+' ideal stages. '+((n-1)*x.spacing>=x.shell?'Tray span leaves no room for both end sections.':'Unoccupied shell height: '+display(x.shell-(n-1)*x.spacing)+' m.'):'Profiles show the bed centered in the shell. 0 m is the vessel base. Unpacked shell height: '+display(x.shell-x.bed)+' m. Pressure drop: '+display(r.delta_P_Pa)+' Pa. Cooler duty: '+display(r.Q_cool_W/1000)+' kW.')+' Cross-section: '+display(Math.PI*x.diam*x.diam/4)+' m².</small>';
  el.querySelector('.statusbar').insertAdjacentHTML('afterend',comparison(isTray,ppm,isTray?r.transferred:r.W_trans_kg_h));
  el.insertAdjacentHTML('beforeend',streamDiagram(isTray,x,r));
- if(!isTray)packedInspection(r,x);
  if(isTray){document.getElementById('profile-axis').onchange=e=>{elevationAxis=e.target.selectedIndex===1;drawCase(true,x,r,n)};el.insertAdjacentHTML('beforeend',trayGeometry(x,n));function selectTray(number,focus){
  inspectedTray=number;
  drawCase(true,x,r,n);

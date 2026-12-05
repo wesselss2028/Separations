@@ -38,3 +38,21 @@ main{max-width:1360px;padding-top:22px}
 .workspace .stagebars{grid-template-columns:1fr 1fr}.workspace .stagebars button{grid-template-columns:auto 1fr auto;gap:4px;font-size:12px}
 .workspace .panel,.mini,.concept{border-color:#cbd8e1}
 @media(max-width:800px){.intro{padding-right:24px}.hero-figure{position:static;width:100%;margin-top:18px;padding:6px 12px}.hero-meter{max-width:250px}.experiment-grid,.workspace .pair{grid-template-columns:1fr}.launch{align-items:flex-start;flex-direction:column}.workspace .stagebars{grid-template-columns:1fr}}
+
+.theory-page{display:grid;gap:18px}
+.theory-section{padding:clamp(14px,2.4vw,24px);border:1px solid #cbd8e1;background:#f7fafc;border-radius:10px}
+.theory-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:14px}
+.theory-heading h2{margin:0 0 3px;color:#173753}
+.theory-heading p{margin:0;color:#506273}
+.theory-heading a{font-weight:650}
+.theory-page .theory-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:10px}
+.theory-page .concept{min-width:0;border-radius:7px}
+.theory-page .concept summary{position:relative;display:block;min-height:92px;padding:13px 34px 13px 14px}
+.theory-page .concept summary::-webkit-details-marker{display:none}
+.theory-page .concept summary::after{content:'+';position:absolute;right:13px;top:12px;color:#235775;font-weight:700}
+.theory-page .concept[open] summary::after{content:'−'}
+.theory-page .concept[open]{border-color:#8ba9be}
+.theory-page .concept .formula{padding:9px 10px;background:#eaf2f7;border-radius:4px;color:#1d506c;overflow-wrap:anywhere}
+.theory-page .concept-body{padding-top:2px}
+@media(max-width:850px){.theory-page .theory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.theory-page .theory-grid{grid-template-columns:1fr}.theory-page .concept summary{min-height:0}}
