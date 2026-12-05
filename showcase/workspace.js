@@ -54,6 +54,13 @@ function trayGeometry(x,n){
  const area=Math.PI*x.diam**2/4;
  return '<details open><summary>Tray geometry</summary><svg style="max-height:190px;width:100%" viewBox="0 0 350 280" role="img" aria-label="Scaled shell and tray elevations"><rect x="'+left+'" y="'+top+'" width="'+width+'" height="'+height+'" rx="4" fill="#edf4ef" stroke="#537466"/>'+Array.from({length:n},(_,i)=>{const y=top+(clearance+i*x.spacing)*scale;return '<path d="M'+left+' '+y+'h'+width+'" stroke="#a4512e"><title>Tray '+(i+1)+'</title></path>'}).join('')+txt(168,48,'Shell '+display(x.shell)+' m')+txt(168,80,'Diameter '+display(x.diam)+' m')+txt(168,112,'Tray span '+display(span)+' m')+txt(168,144,'Spacing '+display(x.spacing)+' m')+'</svg><small>Trays centered for display. Cross-section '+display(area)+' m² · Dry gas mass flux '+display(x.gas/area)+' kg/(m²·h). At fixed ideal-stage count, vessel dimensions affect fit and loading; composition follows the stage balances.</small></details>';
 }
+function comparison(isTray, ppm, absorbed){
+ const baseline = isTray ? trayCase(trayDefaults, trayDefaults.stages) : referenceCase;
+ const baseMoisture = isTray ? 1e6*baseline.out/(1+baseline.out) : baseline.ppm_mass_out;
+ const baseAbsorbed = isTray ? baseline.transferred : baseline.W_trans_kg_h;
+ const delta = value => (value > 0 ? '+' : '') + display(value);
+ return '<section class="compare"><h3>Compared with the reference case</h3><p>Outlet moisture <b>'+delta(ppm-baseMoisture)+' mg/kg</b> · Water absorbed <b>'+delta(absorbed-baseAbsorbed)+' kg/h</b></p></section>';
+}
 function drawCase(isTray,x,r,n){
  if(isTray&&inspectedTray>n)inspectedTray=0;
  const positions=isTray?r.strengths.map((_,i)=>elevationAxis?(x.shell+(n-1)*x.spacing)/2-i*x.spacing:i+1):r.z_m.map(z=>z+(x.shell-x.bed)/2);
@@ -68,6 +75,7 @@ function drawCase(isTray,x,r,n){
  profile('Acid strength','Liquid · wt% acid',isTray?r.strengths:r.w_acid.map(v=>100*v),positions,isTray,'#a4512e')+
  profile('Temperature',isTray?'Isothermal assumption · °C':'Model temperature · °C',isTray?positions.map(()=>x.temp):r.T_C,positions,isTray,'#20784f')+'</div>'+
  '<small>'+(isTray?'Tray 1 is at the top. '+n+' ideal stages. '+((n-1)*x.spacing>=x.shell?'Tray span leaves no room for both end sections.':'Unoccupied shell height: '+display(x.shell-(n-1)*x.spacing)+' m.'):'Profiles show the bed centered in the shell. 0 m is the vessel base. Unpacked shell height: '+display(x.shell-x.bed)+' m. Pressure drop: '+display(r.delta_P_Pa)+' Pa. Cooler duty: '+display(r.Q_cool_W/1000)+' kW.')+' Cross-section: '+display(Math.PI*x.diam*x.diam/4)+' m².</small>';
+ el.querySelector('.statusbar').insertAdjacentHTML('afterend',comparison(isTray,ppm,isTray?r.transferred:r.W_trans_kg_h));
  el.insertAdjacentHTML('beforeend',streamDiagram(isTray,x,r));
  if(!isTray)packedInspection(r,x);
  if(isTray){document.getElementById('profile-axis').onchange=e=>{elevationAxis=e.target.selectedIndex===1;drawCase(true,x,r,n)};el.insertAdjacentHTML('beforeend',trayGeometry(x,n));function selectTray(number,focus){
@@ -133,10 +141,22 @@ function lab(isTray){
  return '<label>'+label+'<input type="number" name="'+k+'" value="'+x[k]+'" min="'+(!isTray&&k==='recycle'?1:min)+'" max="'+max+'" step="'+(k==='stages'?1:'any')+'" required></label>';
  }
  const groups=[['Gas feed',['gas','wet','temp','pressure']],['Acid loop',['fresh','strength','recycle']],['Geometry',isTray?['shell','diam','spacing',...(design?['target']:fitStages?[]:['stages'])]:['shell','diam','bed','packing']]];
- view.innerHTML='<div class="row labhead"><h1>'+(isTray?'Tray absorber':'Packed absorber')+'</h1><a href="#packed">Packed absorber</a> / <a href="#tray">Tray absorber</a></div><div class="workspace"><form class="panel" id="ws-inputs"><h2>Case inputs</h2><small>● Live updates</small>'+
+ const experiments=isTray?
+ [['4 ideal stages','stages',4],['Remove one tray','stages',3],['Fit trays to shell','fit',0]]:
+ [['1 m bed','bed',1],['Halve the bed','bed',0.5],['Raise shell to 6 m','shell',6]];
+ view.innerHTML='<section class="lab-banner"><small>Interactive process simulator</small><h1>'+(isTray?'Tray absorber':'Packed absorber')+'</h1><p>'+(isTray?'Change the stage count and follow water from the feed to each equilibrium stage.':'Explore how packing and contact height shape the outlet moisture.')+'</p></section><section class="launch"><div><h2>Run an experiment</h2><small>Each experiment starts from the reference case.</small></div><div class="run-buttons">'+experiments.map(([label],i)=>'<button type="button" data-run="'+i+'">'+label+'</button>').join('')+'</div></section><div class="workspace"><form class="panel" id="ws-inputs"><h2>Operating conditions</h2>'+
  '<div class="case-tools"><button type="button" id="case-reset">Reset to '+(isTray?'four-stage':'reference')+' case</button><button type="button" id="case-link">Copy case link</button></div>'+(isTray?'<label>Calculation<select name="mode"><option value="out">Predict outlet</option><option value="geometry" '+(fitStages?'selected':'')+'>Use stages that fit shell</option><option value="count" '+(design?'selected':'')+'>Find ideal stages</option></select></label>':'')+
- groups.map(([title,keys])=>'<details open><summary>'+title+'</summary><div class="controls">'+keys.map(input).join('')+'</div>'+(title==='Geometry'?'<p class="groupnote">'+(isTray?'At fixed stage count, spacing changes elevation and diameter changes loading. Fit mode sets stage count from shell height and spacing.':'Shell height sets bed elevation. Packed height sets contact length. Diameter changes gas loading.')+'</p>':'')+'</details>').join('')+'</form><div id="ws-result"></div></div>'+
+ groups.map(([title,keys])=>'<details><summary>'+title+'</summary><div class="controls">'+keys.map(input).join('')+'</div>'+(title==='Geometry'?'<p class="groupnote">'+(isTray?'At fixed stage count, spacing changes elevation and diameter changes loading. Fit mode sets stage count from shell height and spacing.':'Shell height sets bed elevation. Packed height sets contact length. Diameter changes gas loading.')+'</p>':'')+'</details>').join('')+'</form><div id="ws-result"></div></div>'+
  '<details><summary>Model assumptions and detailed tools</summary><p>'+(isTray?'Isothermal ideal stages use the packed model’s EPA Table 1a approximation for water equilibrium. Total solution vapour pressure approximates water partial pressure. Tray efficiency and hydraulic capacity are outside this model. X and Y are solute-free mass ratios. Use stages that fit shell fills available spacing with up to 12 ideal stages and splits remaining clearance between the ends.':'The packed column uses the existing Python model and solved reference case. Adjusted inputs require the browser Python runtime. Shell height describes the vessel; transfer is calculated over the packed height.')+' The course dryness specification is strictly below 150 mg water/kg wet outlet gas. <a href="../#simulator">Original detailed simulator</a>.</p></details>';
+ document.querySelectorAll('[data-run]').forEach(button=>{
+ button.onclick=()=>{
+ const [,key,value]=experiments[Number(button.dataset.run)];
+ Object.assign(x,isTray?trayDefaults:packedInitial);
+ if(isTray){design=false;fitStages=key==='fit';inspectedTray=0;elevationAxis=false}
+ if(key!=='fit')x[key]=value;
+ lab(isTray);
+ };
+ });
  const form=document.getElementById('ws-inputs');form.onsubmit=e=>e.preventDefault();
  form.oninput=e=>{if(e.target.name==='mode'){fitStages=e.target.value==='geometry';design=e.target.value==='count';lab(true)}else refresh(isTray)};
  document.getElementById('case-reset').onclick=()=>{
