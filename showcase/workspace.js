@@ -134,9 +134,9 @@ function lab(isTray){
  }
  const groups=[['Gas feed',['gas','wet','temp','pressure']],['Acid loop',['fresh','strength','recycle']],['Geometry',isTray?['shell','diam','spacing',...(design?['target']:fitStages?[]:['stages'])]:['shell','diam','bed','packing']]];
  const experiments=isTray?
- [['4 ideal stages','stages',4],['Remove one tray','stages',3],['Fit trays to shell','fit',0]]:
- [['1 m bed','bed',1],['Halve the bed','bed',0.5],['Raise shell to 6 m','shell',6]];
- view.innerHTML='<section class="lab-banner"><small>Interactive process simulator</small><h1>'+(isTray?'Tray absorber':'Packed absorber')+'</h1><p>'+(isTray?'Change the stage count and follow water from the feed to each equilibrium stage.':'Explore how packing and contact height shape the outlet moisture.')+'</p></section><section class="launch"><div><h2>Run an experiment</h2><small>Each experiment starts from the reference case.</small></div><div class="run-buttons">'+experiments.map(([label],i)=>'<button type="button" data-run="'+i+'">'+label+'</button>').join('')+'</div></section><div class="workspace"><form class="panel" id="ws-inputs"><h2>Operating conditions</h2>'+
+ [['85 wt% acid · reference','strength',85],['92 wt% acid · near target','strength',92],['94 wt% acid · below target','strength',94]]:
+ [['1 m bed · reference','bed',1],['0.5 m bed · above target','bed',0.5]];
+ view.innerHTML='<section class="lab-banner"><small>Interactive process simulator</small><h1>'+(isTray?'Tray absorber':'Packed absorber')+'</h1><p>'+(isTray?'Compare fresh acid strengths at four ideal stages.':'Explore how packing and contact height shape the outlet moisture.')+'</p></section><section class="launch"><div><h2>Run an experiment</h2><small>Compare the outlet with the &lt;'+centrifugalMoistureLimit+' ppmw target.</small></div><div class="run-buttons">'+experiments.map(([label],i)=>'<button type="button" data-run="'+i+'">'+label+'</button>').join('')+'</div></section><div class="workspace"><form class="panel" id="ws-inputs"><h2>Operating conditions</h2>'+
  '<div class="case-tools"><button type="button" id="case-reset">Reset to '+(isTray?'four-stage':'reference')+' case</button><button type="button" id="case-link">Copy case link</button></div>'+(isTray?'<label>Calculation<select name="mode"><option value="out">Predict outlet</option><option value="geometry" '+(fitStages?'selected':'')+'>Use stages that fit shell</option><option value="count" '+(design?'selected':'')+'>Find ideal stages</option></select></label>':'')+
  groups.map(([title,keys])=>'<details><summary>'+title+'</summary><div class="controls">'+keys.map(input).join('')+'</div>'+(title==='Geometry'?'<p class="groupnote">'+(isTray?'At fixed stage count, spacing changes elevation and diameter changes loading. Fit mode sets stage count from shell height and spacing.':'Shell height sets bed elevation. Packed height sets contact length. Diameter changes gas loading.')+'</p>':'')+'</details>').join('')+'</form><div id="ws-result"></div></div>'+
  '<details><summary>Model assumptions and detailed tools</summary><p>'+(isTray?'Isothermal ideal stages use the packed model’s EPA Table 1a approximation for water equilibrium. Total solution vapour pressure approximates water partial pressure. Tray efficiency and hydraulic capacity are outside this model. X and Y are solute-free mass ratios. Use stages that fit shell fills available spacing with up to 12 ideal stages and splits remaining clearance between the ends.':'The packed column uses the existing Python model and solved reference case. Adjusted inputs require the browser Python runtime. Shell height describes the vessel; transfer is calculated over the packed height.')+' The large centrifugal compressor example uses a strict target below '+centrifugalMoistureLimit+' ppmw (mg water per kg wet outlet gas), based on <a href="https://www.evpvacuum.com/liquid-ring-chlorine-gas-compressor-and-centrifugal-compressor-comparison-between.html">EVP’s compressor comparison</a>. Actual equipment limits are model-specific. The target covers water vapor. Acid mist is addressed separately by the demister. <a href="../#simulator">Original detailed simulator</a>.</p></details>';
@@ -144,8 +144,8 @@ function lab(isTray){
  button.onclick=()=>{
  const [,key,value]=experiments[Number(button.dataset.run)];
  Object.assign(x,isTray?trayDefaults:packedInitial);
- if(isTray){design=false;fitStages=key==='fit';inspectedTray=0;elevationAxis=false}
- if(key!=='fit')x[key]=value;
+ if(isTray){design=false;fitStages=false;inspectedTray=0;elevationAxis=false}
+ x[key]=value;
  lab(isTray);
  };
  });
