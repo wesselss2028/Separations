@@ -56,9 +56,3 @@ main{max-width:1360px;padding-top:22px}
 .theory-page .concept-body{padding-top:2px}
 @media(max-width:850px){.theory-page .theory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.theory-page .theory-grid{grid-template-columns:1fr}.theory-page .concept summary{min-height:0}}
-
-.workspace .packed-moisture-chart{margin-top:10px}
-.workspace .packed-moisture-chart+.packed-moisture-chart{padding-top:12px;border-top:1px solid #dce5eb}
-.workspace .packed-moisture-chart h3{font-size:15px;margin:0 0 2px}
-.workspace .pair .packed-moisture-chart svg{height:auto;width:100%}
-.workspace .packed-moisture-chart svg text{font-size:11px}
