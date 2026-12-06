@@ -1,0 +1,847 @@
+00:00 Hi everyone. Uh my name is Sarah
+00:02 
+
+00:02 Whistle.
+00:03 
+
+00:03 >> I am Madison Bryan. And today we're
+00:05 
+
+00:05 talking about the chlorine drying lab
+00:07 
+
+00:07 that we created using AI.
+00:11 
+
+00:11 And so specifically the engineering
+00:13 
+
+00:13 question that we wanted to focus on was
+00:15 
+
+00:15 specifically where does the water go in
+00:17 
+
+00:17 chlorine drying using acid and what
+00:19 
+
+00:19 determines whether chlorine is dry
+00:21 
+
+00:21 enough for compressors to be shipped off
+00:23 
+
+00:23 into liquefaction or to other production
+00:25 
+
+00:25 plants. So we made a website that looks
+00:28 
+
+00:28 at both a packed bed absorber does and
+00:31 
+
+00:31 what a tray column does to separate that
+00:34 
+
+00:34 wet chlorine and make it dry from 98%
+00:39 
+
+00:39 acid.
+00:40 
+
+00:40 >> Yeah. And then specifically in order to
+00:42 
+
+00:42 be wet or dry chlorine, it has to be
+00:44 
+
+00:44 less than 20 parts per million of water
+00:46 
+
+00:46 in that chlorine vapor flowing into the
+00:50 
+
+00:50 compressors and out of the acid uh
+00:53 
+
+00:53 drying tower.
+00:55 
+
+00:55 And so specifically the entire process
+00:58 
+
+00:58 is originally called a CVC process. So
+01:00 
+
+01:00 cooling, drying and compression. Um I
+01:03 
+
+01:03 worked on this when I worked at
+01:05 
+
+01:05 Ocorporation. And so what happens is
+01:07 
+
+01:07 there is electrolyers where there is
+01:10 
+
+01:10 brine flowing into the electrolyers. It
+01:12 
+
+01:12 gets electrocuted causing a chemical
+01:14 
+
+01:14 reaction where hydrogen and chlorine
+01:16 
+
+01:16 flow out of the electrolyers in separate
+01:19 
+
+01:19 parts of a membrane. And then from there
+01:21 
+
+01:21 the chlorine is saturated with water and
+01:24 
+
+01:24 And so from there it goes into a
+01:26 
+
+01:26 chlorine cooling tower where there is
+01:29 
+
+01:29 cold brine flowing down on top of the
+01:32 
+
+01:32 wet chlorine flowing up in the uh tower.
+01:35 
+
+01:35 Then from there the the wet cool
+01:38 
+
+01:38 chlorine that's still a vapor flows into
+01:40 
+
+01:40 our acid drying tower which is where
+01:42 
+
+01:42 we're focusing. And from there you have
+01:44 
+
+01:44 90% sulfuric acid raining down onto the
+01:48 
+
+01:48 chlorine gas that's flowing up. And
+01:49 
+
+01:49 there's two types of columns. So there's
+01:51 
+
+01:51 a pack bed absorber which has like
+01:53 
+
+01:53 little plastic pallets to increase the
+01:55 
+
+01:55 surface area for that transfer of the
+01:58 
+
+01:58 water from the chlorine gas into the
+02:00 
+
+02:00 sulfuric acid because the sulfuric acid
+02:02 
+
+02:02 is hydroscopic which means it absorbs
+02:05 
+
+02:05 water extremely well for a good drying
+02:08 
+
+02:08 mechanism. And then the tray absorber
+02:11 
+
+02:11 has trays where the gas can flow into
+02:14 
+
+02:14 cracks in the trays, come into contact
+02:16 
+
+02:16 with that acid and then effectively dry.
+02:18 
+
+02:18 And then from there it goes into a
+02:20 
+
+02:20 compressor to increase the pressure of
+02:23 
+
+02:23 the dry chlorine gas and then send it
+02:26 
+
+02:26 off into production. Um, specifically we
+02:28 
+
+02:28 want dry chlorine because wet chlorine
+02:30 
+
+02:30 is very corrosive and it can corrode uh
+02:33 
+
+02:33 compressors or you can buy titanium but
+02:35 
+
+02:35 that's really expensive for wet
+02:37 
+
+02:37 chlorine. So that's why we want to dry
+02:38 
+
+02:38 it.
+02:40 
+
+02:40 And so how AI was used. So, uh, I kind
+02:43 
+
+02:43 of took the rant at the beginning and I
+02:45 
+
+02:45 came up with a prompt and I prompted
+02:47 
+
+02:47 Muse to plan and to plan a website to,
+02:51 
+
+02:51 uh, have an interactive site where users
+02:54 
+
+02:54 can determine the input ratios and
+02:56 
+
+02:56 everything about the drying towers. And
+02:59 
+
+02:59 from there, I had the plan. I ran it
+03:01 
+
+03:01 through a fresh agent in Astra, had it
+03:03 
+
+03:03 heavily critiqued the plan for Muse. And
+03:06 
+
+03:06 then from there, I gave the critiques
+03:07 
+
+03:07 back to Muse. and I had to plan a
+03:09 
+
+03:09 website and actually build it in GitHub.
+03:12 
+
+03:12 And then from there, uh, I critiqued the
+03:14 
+
+03:14 website using a fresh Asian Astro and
+03:17 
+
+03:17 gave the critiques back to Muse,
+03:18 
+
+03:18 determined I didn't like the new Muse
+03:20 
+
+03:20 website and so I had Muse give an
+03:23 
+
+03:23 overview, give it back to Astra and then
+03:25 
+
+03:25 had a plan website from there and then
+03:27 
+
+03:27 critiqued it from there. Um, so from
+03:29 
+
+03:29 there then I used the GitHub pages and
+03:32 
+
+03:32 then we reviewed the actual website
+03:34 
+
+03:34 together and we critiqued it together
+03:36 
+
+03:36 using Astra and to make sure it was up
+03:39 
+
+03:39 to our standards and it was interactive
+03:41 
+
+03:41 enough for people to use with no prior
+03:43 
+
+03:43 knowledge. And then from there we had
+03:45 
+
+03:45 Claude make the actual presentation that
+03:48 
+
+03:48 you are seeing.
+03:50 
+
+03:50 So like Sarah said, we wanted to make an
+03:54 
+
+03:54 interactive website so people like us
+03:57 
+
+03:57 could fully under more people like me
+03:59 
+
+03:59 could fully understand how these trade
+04:02 
+
+04:02 absorbers and distillation columns work
+04:06 
+
+04:06 in the real world. So first like AI made
+04:10 
+
+04:10 it extremely difficult was throwing in
+04:13 
+
+04:13 equations that we've never seen before.
+04:15 
+
+04:15 So we had to try and like dumb it down
+04:17 
+
+04:17 to like a junior chemical engineering
+04:19 
+
+04:19 level. So like we could take what we
+04:22 
+
+04:22 applied in class into the website. So
+04:25 
+
+04:25 from there we were able to make a really
+04:27 
+
+04:27 good interactive website that like I
+04:29 
+
+04:29 could fully understand and use.
+04:32 
+
+04:32 Yeah. So it was really good.
+04:35 
+
+04:35 So for one of them for one of the
+04:38 
+
+04:38 distillation columns we did a packed
+04:41 
+
+04:41 absorber. So you have the wet chlorine
+04:44 
+
+04:44 going in the wet chlorine and the wet
+04:46 
+
+04:46 vapor that is flowing up through the
+04:48 
+
+04:48 pack bed absorber and then you have that
+04:50 
+
+04:50 98 uh weight%
+04:54 
+
+04:54 of the acid that is coming down and it's
+04:59 
+
+04:59 collecting that wet vapor taking it away
+05:03 
+
+05:03 and so it's able to dry out that
+05:05 
+
+05:05 chlorine that's coming out the top. So
+05:08 
+
+05:08 things that you could change in the
+05:09 
+
+05:09 website was the height of the
+05:11 
+
+05:11 distillation column and then you could
+05:13 
+
+05:13 also change the thickness of the pack
+05:16 
+
+05:16 bed absorber for better separation or
+05:18 
+
+05:18 just more separation. You could also
+05:21 
+
+05:21 increase the height of the pack bed
+05:23 
+
+05:23 absorber as well. So you're able to make
+05:26 
+
+05:26 these parameter changes to make sure
+05:28 
+
+05:28 you're getting the exact separation you
+05:30 
+
+05:30 want. Making sure that you're not paying
+05:34 
+
+05:34 too much for like a huge um
+05:38 
+
+05:38 absorber. So, because you don't want to
+05:41 
+
+05:41 just pay for a huge one and then like it
+05:43 
+
+05:43 separates midway through like that's you
+05:46 
+
+05:46 just wasted a bunch of money. So, you're
+05:48 
+
+05:48 like trying to figure out the perfect
+05:50 
+
+05:50 height for that. And then the yus yar
+05:54 
+
+05:54 that's the driving force of that
+05:55 
+
+05:55 separation. That y is the mole fraction
+05:58 
+
+05:58 of the vapor. The y star is the mole
+06:01 
+
+06:01 fraction of the vapor that is in
+06:03 
+
+06:03 equilibrium with the bulid.
+06:06 
+
+06:06 And then with that NOG is the number of
+06:09 
+
+06:09 transfer units. It is driven by that
+06:12 
+
+06:12 driving force of the Y minus Y star.
+06:14 
+
+06:14 It's how good that separation is
+06:16 
+
+06:16 happening. And then HOG is the higher
+06:20 
+
+06:20 transfer units. It's that the physical
+06:22 
+
+06:22 components into that um packed absorber.
+06:27 
+
+06:27 So that's like the the big take away
+06:29 
+
+06:29 from that.
+06:32 
+
+06:32 And so the other type of absorber that
+06:34 
+
+06:34 we looked at was tray absorber. And so
+06:36 
+
+06:36 within the website, you could control
+06:39 
+
+06:39 the height of the actual absorber. You
+06:41 
+
+06:41 can control the number of trays you see
+06:43 
+
+06:43 in the absorber, the flow rates of the
+06:45 
+
+06:45 chlorine going in, just the physical
+06:47 
+
+06:47 component the physical components
+06:48 
+
+06:48 because we dealt a lot with the geometry
+06:50 
+
+06:50 of absorbers and specifically tray
+06:52 
+
+06:52 absorbers and separations. And so uh
+06:56 
+
+06:56 there's a diagram of the actual tray
+06:58 
+
+06:58 column. It's very similar to the pack
+06:59 
+
+06:59 bed absorber. Um and then there with the
+07:03 
+
+07:03 separation there is an operating line.
+07:05 
+
+07:05 So the difference between the actual
+07:08 
+
+07:08 flow rate of the liquid and the the
+07:10 
+
+07:10 liquid flow rate of the acid raining
+07:12 
+
+07:12 down and the gas flow rate of the of the
+07:15 
+
+07:15 wet chlorine flowing up. And then that
+07:17 
+
+07:17 gives us our operating line shown in
+07:18 
+
+07:18 green. And so another big major
+07:21 
+
+07:21 component that we talked about in
+07:22 
+
+07:22 separations was in the cave the
+07:25 
+
+07:25 diagram shown on the board over here.
+07:27 
+
+07:27 The green line is that operating line
+07:29 
+
+07:29 equation that you see uh in green and
+07:32 
+
+07:32 the equilibrium line is actually below
+07:34 
+
+07:34 the operating line. It's not typically
+07:36 
+
+07:36 what we saw in class, but it makes sense
+07:38 
+
+07:38 when you think about it. So at the top
+07:40 
+
+07:40 of the column, you have really
+07:44 
+
+07:44 uh dry like dry acid like it's a really
+07:46 
+
+07:46 high strength of acid, but the driving
+07:49 
+
+07:49 force between that and the wet chlorine
+07:51 
+
+07:51 is very high. there's a lot more water
+07:53 
+
+07:53 in the wet chlorine vapor phase than
+07:57 
+
+07:57 there is in the acid. And so at
+07:59 
+
+07:59 equilibrium that difference is they
+08:02 
+
+08:02 should be about the same. And so because
+08:04 
+
+08:04 of that the equilibrium line is actually
+08:07 
+
+08:07 below. And then from there you can
+08:08 
+
+08:08 determine the number of stages that is
+08:10 
+
+08:10 needed to obtain an effective separation
+08:12 
+
+08:12 and to remove that water from the acid.
+08:17 
+
+08:17 So, we have the acid recycle loop for
+08:20 
+
+08:20 both the tray column and the pack bed
+08:23 
+
+08:23 absorber because you don't want to just
+08:25 
+
+08:25 keep bringing in that fresh acid that
+08:28 
+
+08:28 you're paying for and just get rid of it
+08:30 
+
+08:30 right when it's done with its use. So,
+08:33 
+
+08:33 to save money, we have that recycle
+08:35 
+
+08:35 loop. And so, when it's done taking that
+08:39 
+
+08:39 um water from the wet chlorine because
+08:41 
+
+08:41 sulfuric acid is hydroscopic,
+08:46 
+
+08:46 Yeah.
+08:49 
+
+08:49 Okay. So, yeah, once it's done taking
+08:51 
+
+08:51 away that water from the water vapor,
+08:55 
+
+08:55 it's able to you can either purge it out
+08:58 
+
+08:58 and then the rest of it will recycle in
+09:00 
+
+09:00 and then the fresh acid is coming in
+09:02 
+
+09:02 because you want to keep that
+09:04 
+
+09:04 concentration high so it's able to have
+09:07 
+
+09:07 still have that driving force to take
+09:09 
+
+09:09 away the uh the white chlorine.
+09:12 
+
+09:12 >> Yeah. Yeah. Kind of going off of that,
+09:14 
+
+09:14 so obviously because the more water that
+09:16 
+
+09:16 is absorbed by the acid that you
+09:18 
+
+09:18 actually decrease the strength and so uh
+09:20 
+
+09:20 because then you do want to replenish
+09:22 
+
+09:22 the stream with fresh acid to get that
+09:24 
+
+09:24 effective separation with the acid um
+09:26 
+
+09:26 because it's hyroscopic and it absorbs
+09:28 
+
+09:28 the water it loves the water um but yeah
+09:31 
+
+09:31 that's about the acid recycle
+09:36 
+
+09:36 so what I mostly learned is I never uh
+09:39 
+
+09:39 had a co-op or worked in the real world
+09:41 
+
+09:41 with distillation columns so it was
+09:43 
+
+09:43 really cool taking what we learned from
+09:45 
+
+09:45 class and applying everything pretty
+09:48 
+
+09:48 much into this website and just seeing
+09:52 
+
+09:52 how the real world works like truly
+09:55 
+
+09:55 separating and how the engineers are
+09:56 
+
+09:56 able to design something that perfect
+09:59 
+
+09:59 that's able to have that good separation
+10:01 
+
+10:01 because well separation is never perfect
+10:03 
+
+10:03 but you can try your best to make it
+10:05 
+
+10:05 really good
+10:08 
+
+10:08 and so I learned specifically how to
+10:10 
+
+10:10 prompt AI it was kind of a learning
+10:12 
+
+10:12 curve for me to learn how to AI exactly
+10:14 
+
+10:14 what I want and to get the actual
+10:16 
+
+10:16 results that I wanted. And I worked on
+10:18 
+
+10:18 this process before, but I learned so
+10:20 
+
+10:20 much more about the actual process
+10:22 
+
+10:22 because I was able to relate what I
+10:24 
+
+10:24 learned in separations like the
+10:25 
+
+10:25 equations and everything like that and
+10:27 
+
+10:27 actually plug that in and use that to
+10:30 
+
+10:30 determine the website functionality. And
+10:33 
+
+10:33 so comparing those two together I
+10:34 
+
+10:34 thought was so beneficial for me. So I
+10:36 
+
+10:36 can I learned way more than I did on
+10:38 
+
+10:38 co-op using this AI project. And I'm
+10:41 
+
+10:41 also excited too to just mess around
+10:44 
+
+10:44 more with Sarah or Sarah and I's website
+10:47 
+
+10:47 and just see it'd be interesting to make
+10:51 
+
+10:51 uh different websites too with different
+10:53 
+
+10:53 types of like separations with different
+10:56 
+
+10:56 chemicals just to see like how different
+10:59 
+
+10:59 they create the pack bed absorber in the
+11:02 
+
+11:02 trade columns just to see.
+11:04 
+
+11:04 >> Yeah. And I'm curious just to see like
+11:06 
+
+11:06 what operating instances where that
+11:09 
+
+11:09 compares the tray and the pack bed
+11:12 
+
+11:12 absorber and see which one is actually
+11:13 
+
+11:13 more effective either costwise or just
+11:16 
+
+11:16 operating wise to just again just to see
+11:19 
+
+11:19 like how engineers actually build these
+11:21 
+
+11:21 things in real world uh chemical
+11:24 
+
+11:24 manufacturing processes and like
+11:25 
+
+11:25 learning that mentality. So using this
+11:27 
+
+11:27 website I think that we created would be
+11:29 
+
+11:29 so beneficial for that.
+11:31 
+
+11:31 Here's our attribution and references. I
+11:33 
+
+11:33 hope you guys enjoyed. Thank you. Have a
+11:35 
+
+11:35 great day, guys.
